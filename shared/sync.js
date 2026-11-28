@@ -92,7 +92,11 @@
         const {error}=await db.from('fotos').upsert({id:o.id,schouw_id:o.surveyId,bedrijf_id:actief,data,verwijderd:false});if(error)throw error;st.fp['p:'+o.id]=x.f;}
       bewaarSt();}
     for(const w of [...st.weg]){if(w.b!==actief)continue;
-      if(w.t==='s'){let r=await db.from('schouwen').update({verwijderd:true}).eq('id',w.id);if(r.error)throw r.error;
+      if(w.t==='s'){let r=await db.from('schouwen').update({verwijderd:true}).eq('id',w.id);
+        if(r.error&&/beheerder mag schouwen verwijderen|42501/.test((r.error.message||'')+' '+(r.error.code||''))){
+          // geen recht om te verwijderen (alleen beheerders): niet blijven proberen; alles opnieuw ophalen, dan komt de schouw terug
+          st.weg=st.weg.filter(x=>x!==w);delete st.fp[w.id];st.tijd={};bewaarSt();continue;}
+        if(r.error)throw r.error;
         r=await db.from('fotos').update({verwijderd:true}).eq('schouw_id',w.id);if(r.error)throw r.error;}
       else{const r=await db.from('fotos').update({verwijderd:true}).eq('id',w.id);if(r.error)throw r.error;}
       st.weg=st.weg.filter(x=>x!==w);bewaarSt();}}

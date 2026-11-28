@@ -193,7 +193,7 @@
     try{await start();}catch(e){main.innerHTML=`<p class="note">Kon de opslag niet openen: ${esc(e.message||e)}</p>`;}
   }
   async function start(){
-    view=null;
+    view=null;verversRol();
     const want=new URLSearchParams(location.search).get('survey');
     if(want){const s=await Store.surveys.get(want);if(s){const zf=new URLSearchParams(location.search).get('fotos')||(history.state&&history.state.zf);
       if(cfg.fotoVakken&&(zf==='buiten'||zf==='binnen'))view=zf;
@@ -240,13 +240,13 @@
          <div class="sb"><button class="btn" data-open="${esc(x.id)}">Openen</button><button class="btn" data-arch="${esc(x.id)}">Archiveren</button></div>`)).join('')}</div>`:''):''}
      ${arch.length?fold('foldA',showArch,`Gearchiveerd (${arch.length})`,arch,'var(--st-archief)')+(showArch?`<div class="surv">${arch.map(x=>kaart(x,`
          <div class="sb"><a class="btn" href="shared/document.html?survey=${encodeURIComponent(x.id)}">Document</a><button class="btn" data-share="${esc(x.id)}">Delen (PDF)</button></div>
-         <div class="sb"><button class="btn" data-unarch="${esc(x.id)}">Terugzetten</button><button class="btn sdel2" data-del="${esc(x.id)}" data-naam="${esc(x.adres||'')}">Verwijderen</button></div>`)).join('')}</div>`:''):''}
+         <div class="sb"><button class="btn" data-unarch="${esc(x.id)}">Terugzetten</button>${magVerwijderen()?`<button class="btn sdel2" data-del="${esc(x.id)}" data-naam="${esc(x.adres||'')}">Verwijderen</button>`:''}</div>`)).join('')}</div>`:''):''}
      ${cfg.startExtra||''}`;
     if(window.Sync&&Sync.teken)Sync.teken();
     main.querySelectorAll('.sv,[data-open]').forEach(b=>b.onclick=async()=>openSchouw(await Store.surveys.get(b.dataset.id||b.dataset.open)));
     main.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>verwijderSchouw(b.dataset.del,b.dataset.naam,()=>start()));
     main.querySelectorAll('[data-arch]').forEach(b=>b.onclick=async()=>{const x=await Store.surveys.get(b.dataset.arch);x.gearchiveerd=true;x.status=Velden.statusOf(x);await Store.surveys.put(x);toast('Gearchiveerd');start();});
-    main.querySelectorAll('[data-unarch]').forEach(b=>b.onclick=async()=>{const x=await Store.surveys.get(b.dataset.unarch);x.gearchiveerd=false;x.status=Velden.statusOf(x);await Store.surveys.put(x);toast('Terug bij Klaar');start();});
+    main.querySelectorAll('[data-unarch]').forEach(b=>b.onclick=async()=>{const x=await Store.surveys.get(b.dataset.unarch);x.gearchiveerd=false;x.status=Velden.statusOf(x);await Store.surveys.put(x);toast(x.status==='klaar'?'Terug bij Klaar':'Teruggezet');start();});
     main.querySelectorAll('[data-share]').forEach(b=>{if(window.PdfDoc)PdfDoc.bindShare(b,b.dataset.share,toast);else b.hidden=true;});
     if($('fold'))$('fold').onclick=()=>{showDone=!showDone;start();};
     if($('foldA'))$('foldA').onclick=()=>{showArch=!showArch;start();};
@@ -355,6 +355,16 @@
     document.body.appendChild(d);const dicht=v=>{removeEventListener('keydown',esc_);d.remove();res(v);};const esc_=e=>{if(e.key==='Escape')dicht(false);};addEventListener('keydown',esc_);
     d.onclick=e=>{if(e.target===d)dicht(false);};d.querySelector('[data-k="nee"]').onclick=()=>dicht(false);d.querySelector('[data-k="ja"]').onclick=()=>dicht(true);
     d.querySelector('[data-k="nee"]').focus();});}
+  /* verwijderen mag alleen een beheerder (bedrijfsbeheerder of masterbeheerder); een medewerker archiveert.
+     De rol komt uit 'sisu.rol' (gezet door Online.profiel); de database controleert het zelf ook (supabase/05). */
+  const magVerwijderen=()=>{try{const r=localStorage.getItem('sisu.rol');return r==='beheerder'||r==='beheerder_bedrijf';}catch(e){return false;}};
+  let rolVers=false;
+  function verversRol(){if(rolVers||!window.Online||!Online.beschikbaar||!Online.profiel)return;rolVers=true;
+    let voor=null;try{voor=localStorage.getItem('sisu.rol');}catch(e){}
+    Online.profiel().then(()=>{let na=null;try{na=localStorage.getItem('sisu.rol');}catch(e){}if(na!==voor&&!survey&&!view&&!document.querySelector('.sdlg'))start();}).catch(()=>{});}
+  async function archiveerSchouw(id,na){const s=await Store.surveys.get(id);if(!s)return;
+    s.gearchiveerd=true;s.status=Velden.statusOf(s);await Store.surveys.put(s);if(na)na();
+    toast('Schouw gearchiveerd',{knop:'Ongedaan maken',duur:10000,actie:async()=>{const x=await Store.surveys.get(id);if(!x)return;x.gearchiveerd=false;x.status=Velden.statusOf(x);await Store.surveys.put(x);toast('Teruggezet');if(!survey)start();}});}
   let bezigDel=false;
   async function verwijderSchouw(id,naam,na){
     if(bezigDel||document.querySelector('.sdlg'))return false;bezigDel=true; // een tweede tik doet niets
@@ -364,7 +374,9 @@
     await Store.surveys.del(id);if(na)na();
     toast('Schouw verwijderd',{knop:'Ongedaan maken',duur:10000,actie:async()=>{await Store.surveys.put(s);for(const p of ph)await Store.photos.put(p);toast('Schouw teruggezet');if(!survey)start();}});
     return true;}finally{bezigDel=false;}}
-  function bindDel(btn,s,voor){if(!btn)return;btn.onclick=()=>verwijderSchouw(s.id,s.adres,()=>{if(voor)voor();survey=null;history.replaceState(null,'',location.pathname);start();});}
+  function bindDel(btn,s,voor){if(!btn)return;
+    if(!magVerwijderen()){btn.textContent='Schouw archiveren';btn.onclick=()=>archiveerSchouw(s.id,()=>{if(voor)voor();survey=null;history.replaceState(null,'',location.pathname);start();});return;}
+    btn.onclick=()=>verwijderSchouw(s.id,s.adres,()=>{if(voor)voor();survey=null;history.replaceState(null,'',location.pathname);start();});}
   async function recount(){
     if(!survey)return;const ph=await Store.photos.bySurvey(survey.id),t=cfg.tellen(survey,ph)||{};
     const T={meters:0,invoeringen:0,boringen:0,...survey.tellers,...t};let ch=false;

@@ -27,7 +27,7 @@
   async function stuurInlog(email){const {error}=await db.auth.signInWithOtp({email:email.trim(),options:{emailRedirectTo:basis()+'account.html',shouldCreateUser:true}});if(error)throw new Error(fout(error));}
   async function bevestigCode(email,code){const {data,error}=await db.auth.verifyOtp({email:email.trim(),token:String(code).replace(/\s/g,''),type:'email'});if(error)throw new Error(fout(error));return data.user;}
   async function gebruiker(){const {data}=await db.auth.getSession();return data&&data.session?data.session.user:null;}
-  async function uitloggen(){await db.auth.signOut();ls.set('sisu.bedrijf',null);}
+  async function uitloggen(){await db.auth.signOut();ls.set('sisu.bedrijf',null);ls.set('sisu.rol',null);}
   /* ---- profiel: bedrijven waar je lid van bent, en of je beheerder bent ---- */
   async function profiel(){const u=await gebruiker();if(!u)return null;
     const [b,l,bh]=await Promise.all([db.from('bedrijven').select('id,naam').order('naam'),db.from('leden').select('bedrijf_id,rol').eq('user_id',u.id),db.from('beheerders').select('user_id').eq('user_id',u.id)]);
@@ -35,6 +35,8 @@
     const beheerder=bh.data.length>0,rol={};l.data.forEach(x=>rol[x.bedrijf_id]=x.rol);
     const bedrijven=b.data.map(x=>({...x,rol:beheerder?'beheerder':rol[x.id]||'gebruiker'}));
     let actief=ls.get('sisu.bedrijf');if(!bedrijven.some(x=>x.id===actief)){actief=bedrijven[0]?bedrijven[0].id:null;ls.set('sisu.bedrijf',actief);}
+    // rol onthouden voor de app (welke knoppen je ziet); de database controleert het zelf ook
+    const ab=bedrijven.find(x=>x.id===actief);ls.set('sisu.rol',beheerder?'beheerder':ab?ab.rol:null);
     return {user:u,beheerder,bedrijven,actief};}
   const kiesBedrijf=id=>ls.set('sisu.bedrijf',id);
   async function wordBeheerder(){const {data,error}=await db.rpc('word_beheerder');if(error)throw new Error(fout(error));return data;}

@@ -30,7 +30,7 @@ async function render(){
   :`<div class="blok"><h2>Nog geen bedrijf</h2><p>Je hoort nog niet bij een bedrijf. Vraag een uitnodiging aan de beheerder van je bedrijf, of vul hier je code in.</p>
     <label for="ucode">Uitnodigingscode</label><input id="ucode" class="code" autocapitalize="characters" autocomplete="off" placeholder="bijv. K7M2Q9XA">
     <div class="rij"><button class="btn pri" id="ugo">Meedoen</button></div><p class="melding" id="um" hidden></p>
-    ${p.beheerder?'':`<p style="margin-top:16px">Ben jij de eerste gebruiker en zet je Zoofi op? Maak jezelf dan masterbeheerder (dat kan maar één persoon).</p><div class="rij"><button class="btn" id="wb">Ik ben de masterbeheerder</button></div><p class="melding" id="wbm" hidden></p>`}</div>`}
+    ${p.beheerder?'':`<div id="wbvak" hidden><p style="margin-top:16px">Ben jij de eerste gebruiker en zet je Zoofi op? Maak jezelf dan masterbeheerder (dat kan maar één persoon).</p><div class="rij"><button class="btn" id="wb">Ik ben de masterbeheerder</button></div><p class="melding" id="wbm" hidden></p></div>`}</div>`}
   ${p.beheerder?`<div class="blok"><h2>Bedrijf aanmaken</h2><p>Alleen de beheerder van Zoofi kan bedrijven aanmaken.</p>
     <label for="bnaam">Naam</label><input id="bnaam" placeholder="bijv. Glasvezel Noord BV"><div class="rij"><button class="btn" id="bgo">Aanmaken</button></div><p class="melding" id="bm" hidden></p></div>`:''}
   ${b&&magBeheren?`<div class="blok"><h2>Collega uitnodigen</h2><p>Je maakt een link die 7 dagen geldig is en één keer gebruikt kan worden. Deel hem via WhatsApp, mail of sms.</p>
@@ -48,6 +48,8 @@ async function render(){
   if($('unee'))$('unee').onclick=()=>{vergeet();render();};
   if($('kies'))$('kies').onchange=()=>{Online.kiesBedrijf($('kies').value);render();};
   if($('ugo'))$('ugo').onclick=async()=>{const c=$('ucode').value.trim();if(!c)return melding('um','Vul de code in.');try{await Online.accepteer(c);render();}catch(e){melding('um',e.message);}};
+  // alleen tonen als er nog geen masterbeheerder is (lukt de vraag niet, dan tonen zoals vroeger)
+  if($('wbvak'))Promise.resolve(Online.db.rpc('er_is_masterbeheerder')).then(r=>{if(!r||r.error||r.data!==true)$('wbvak').hidden=false;}).catch(()=>{$('wbvak').hidden=false;});
   if($('wb'))$('wb').onclick=async()=>{try{const ok=await Online.wordBeheerder();if(ok)render();else melding('wbm','Er is al een masterbeheerder. Vraag om een uitnodiging.');}catch(e){melding('wbm',e.message);}};
   if($('bgo'))$('bgo').onclick=async()=>{const n=$('bnaam').value.trim();if(!n)return melding('bm','Vul een naam in.');try{const x=await Online.maakBedrijf(n);Online.kiesBedrijf(x.id);render();}catch(e){melding('bm',e.message);}};
   if(b&&magBeheren){
