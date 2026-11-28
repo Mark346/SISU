@@ -18,7 +18,9 @@
   const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
   async function tx(store,mode,fn){const d=await db();const t=d.transaction(store,mode);const out=await fn(t.objectStore(store));
     await new Promise((res,rej)=>{t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});return out;}
-  const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  /* id: tijdstempel (sorteert op tijd) + 10 echt willekeurige tekens (crypto), zodat id's niet te raden zijn en niet botsen */
+  const ABC='abcdefghijklmnopqrstuvwxyz234567';
+  const newId=()=>{const a=new Uint8Array(10);crypto.getRandomValues(a);return Date.now().toString(36)+[...a].map(x=>ABC[x&31]).join('');};
 
   const surveys={
     list:()=>tx('surveys','readonly',s=>req(s.getAll())).then(a=>a.sort((x,y)=>(y.datum||'').localeCompare(x.datum||''))),
