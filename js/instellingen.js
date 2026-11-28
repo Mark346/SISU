@@ -28,3 +28,6 @@ $('reset').onclick=()=>{const b=$('reset');if(!sure){b.textContent='Zeker? Tik n
 render();
 {const v=$('versie');v.textContent='';const a=document.createElement('span'),b=document.createElement('span');a.textContent='Versie '+SISU_VERSIE.nummer;b.textContent=SISU_VERSIE.datum;v.append(a,b);}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* Opruimen (definitief verwijderen) alleen tonen voor de bedrijfsbeheerder en de masterbeheerder; de database controleert het ook */
+try{const r=localStorage.getItem('sisu.rol');if(r==='beheerder'||r==='beheerder_bedrijf')document.getElementById('opruimLink').hidden=false;}catch(e){}

@@ -232,7 +232,7 @@ async function refresh(){
    <div class="set"><label for="stp">Staplengte (reserve)</label><input id="stp" inputmode="decimal" value="${String(stepLen).replace('.',',')}"><span>m</span></div>
    <div class="row" style="margin-top:20px"><a class="btn pri" href="shared/document.html?survey=${encodeURIComponent(S.id)}">Naar document</a></div>
    <div class="row"><button class="btn" id="other">Andere schouw</button></div>
-   <div class="row"><button class="btn sdelx" id="sdel">Schouw verwijderen</button></div>
+   <div class="row"><button class="btn sdelx" id="sdel">Schouw archiveren</button></div>
    ${SIM?`<div class="sim"><b>Proefstand</b> (zonder lopen)<div class="row"><button class="btn" data-sim="1">+1 m</button><button class="btn" data-sim="5">+5 m</button><button class="btn" data-sim="L">Links 90°</button><button class="btn" data-sim="R">Rechts 90°</button></div><div class="row"><button class="btn" data-sim="bad">Gps slecht/goed</button></div></div>`:''}`;
   main.querySelectorAll('.sp .im').forEach(el=>{const p=photos[+el.dataset.i];if(p.ann)Legend.render(el,p.ann,.8);});
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f;};

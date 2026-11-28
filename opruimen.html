@@ -37,7 +37,11 @@
 
 html{scroll-padding-bottom:110px}
 .uitleg{color:var(--mute);margin:0 0 12px}
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.flab{display:block;font-size:.8125rem;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+.filters .fn{font-weight:600;opacity:.75}
+.fuitleg{font-size:.875rem;color:var(--mute);margin:8px 0 12px}
+.fwis{border:0;background:none;color:var(--ink);font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px 0}
 .filters button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:.9375rem;font-weight:700;cursor:pointer}
 .filters button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .telrij{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;color:var(--mute);font-size:.9375rem}
@@ -68,7 +72,7 @@ html{scroll-padding-bottom:110px}
 <main class="page" id="main"><p class="note">Laden…</p></main>
 <script src="shared/thema.js"></script>
 <script src="shared/vendor/supabase/supabase.js"></script>
-<script src="shared/online.js?v=116"></script>
+<script src="shared/online.js?v=117"></script>
 <script src="shared/store.js"></script>
 <script src="shared/blobveilig.js"></script>
 <script src="shared/velden.js"></script>

@@ -11,8 +11,13 @@ const VANAF='2026-11-28T22:30:00Z';           // vanaf versie 113 houdt de app p
 const REST='sisu.opruimen.rest';              // schouwen waarvan de bestanden nog gewist moeten worden
 const ACTIES=[['geprint','Geprint'],['gedeeld','Gedeeld'],['gedownload','Gedownload']];
 const WAT={pdf:'PDF',document:'document',fotos:"foto's"};
-const FILTERS=[['alles','Alles'],['weg','Verwijderd door gebruiker'],['klaar','Klaar én geprint of gedeeld'],['oud','Ouder dan 30 dagen']];
-let B=null,rijen=[],filter='alles',bezig=false;const gekozen=new Set();
+/* filters: statussen (meer kiezen = de ene óf de andere) en extra voorwaarden (maken de lijst kleiner); worden onthouden */
+const STATUS=[['bezig','Bezig'],['klaar','Klaar'],['archief','Gearchiveerd'],['weg','Verwijderd door gebruiker']];
+const EXTRA=[['uit','Geprint, gedeeld of gedownload'],['oud','Ouder dan 30 dagen']];
+const FKEY='sisu.opruimen.filter';
+let B=null,rijen=[],bezig=false;const gekozen=new Set(),fs=new Set(),fe=new Set();
+try{const f=JSON.parse(localStorage.getItem(FKEY)||'{}');(f.s||[]).forEach(x=>{if(STATUS.some(([k])=>k===x))fs.add(x);});(f.e||[]).forEach(x=>{if(EXTRA.some(([k])=>k===x))fe.add(x);});}catch(e){}
+const bewaarFilter=()=>{try{localStorage.setItem(FKEY,JSON.stringify({s:[...fs],e:[...fe]}));}catch(e){}};
 
 const datum=d=>{const t=d?new Date(d):null;return t&&!isNaN(t)?t.toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'}):'';};
 const tijd=d=>{const t=d?new Date(d):null;return t&&!isNaN(t)?t.toLocaleString('nl-NL',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';};
@@ -43,10 +48,11 @@ function statusVan(r){
   if(r.arch)return {t:'Gearchiveerd',kleur:'var(--mute)'};
   const m=window.Velden?Velden.statusMeta(Velden.statusOf({status:r.status})):{naam:r.status||'Uitwerking',kleur:''};return {t:m.naam,kleur:m.kleur};}
 
-function past(r){const dertig=Date.now()-30*864e5;
-  if(filter==='weg')return r.verwijderd;
-  if(filter==='klaar')return !r.verwijderd&&(r.status==='klaar'||r.status==='archief'||r.arch)&&r.uitvoer.some(u=>u&&(u.actie==='geprint'||u.actie==='gedeeld'||u.actie==='gedownload'));
-  if(filter==='oud')return !!r.datum&&new Date(r.datum).getTime()<dertig;
+const soort=r=>r.verwijderd?'weg':r.arch?'archief':((window.Velden?Velden.statusOf({status:r.status}):r.status)==='klaar'?'klaar':'bezig');
+function past(r){
+  if(fs.size&&!fs.has(soort(r)))return false;
+  if(fe.has('uit')&&!ooitUit(r))return false;
+  if(fe.has('oud')&&!(r.datum&&new Date(r.datum).getTime()<Date.now()-30*864e5))return false;
   return true;}
 
 async function laad(melding){
@@ -76,11 +82,17 @@ function teken(melding){
   main.innerHTML=`<div class="blok"><h2>${esc(B.naam)}</h2>
     <p class="uitleg">Vink schouwen aan die weg mogen. Opruimen wist de schouw en al zijn foto's definitief, bij iedereen in het bedrijf.</p>
     ${melding?`<p class="melding ${melding.ok?'ok':'fout'}">${esc(melding.t)}</p>`:''}
-    <div class="filters" role="group" aria-label="Filter">${FILTERS.map(([k,l])=>`<button data-f="${k}" aria-pressed="${filter===k}">${esc(l)}</button>`).join('')}</div>
+    <span class="flab" id="fsL">Status</span>
+    <div class="filters" role="group" aria-labelledby="fsL">${STATUS.map(([k,l])=>`<button data-fs="${k}" aria-pressed="${fs.has(k)}">${esc(l)} <span class="fn">${rijen.filter(r=>soort(r)===k).length}</span></button>`).join('')}</div>
+    <span class="flab" id="feL">En ook</span>
+    <div class="filters" role="group" aria-labelledby="feL">${EXTRA.map(([k,l])=>`<button data-fe="${k}" aria-pressed="${fe.has(k)}">${esc(l)}</button>`).join('')}</div>
+    <p class="fuitleg">Meer statussen kiezen toont de ene óf de andere; 'En ook' maakt de lijst kleiner.${fs.size||fe.size?' <button class="fwis" id="fwis">Filters wissen</button>':''}</p>
     <div class="telrij"><span>${zicht.length} schouw${zicht.length===1?'':'en'}</span>${zicht.length?`<button id="allen">${alleAan?'Niets kiezen':'Alles kiezen'}</button>`:''}</div>
-    ${zicht.length?`<ul class="sch">${zicht.map(rij).join('')}</ul>`:'<p class="note">Geen schouwen bij dit filter.</p>'}</div>
+    ${zicht.length?`<ul class="sch">${zicht.map(rij).join('')}</ul>`:'<p class="note">Geen schouwen bij deze filters.</p>'}</div>
     <div class="onder"><button class="btn gevaar" id="ruim"${gekozen.size&&!bezig?'':' disabled'}>${bezig?esc(bezig):`Opruimen (${gekozen.size})`}</button></div>`;
-  main.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;teken();});
+  main.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const k=b.dataset.fs;fs.has(k)?fs.delete(k):fs.add(k);bewaarFilter();teken();});
+  main.querySelectorAll('[data-fe]').forEach(b=>b.onclick=()=>{const k=b.dataset.fe;fe.has(k)?fe.delete(k):fe.add(k);bewaarFilter();teken();});
+  if($('fwis'))$('fwis').onclick=()=>{fs.clear();fe.clear();bewaarFilter();teken();};
   if($('allen'))$('allen').onclick=()=>{zicht.forEach(r=>alleAan?gekozen.delete(r.id):gekozen.add(r.id));teken();};
   main.querySelectorAll('[data-id]').forEach(c=>c.onchange=()=>{c.checked?gekozen.add(c.dataset.id):gekozen.delete(c.dataset.id);
     const k=$('ruim');k.disabled=!gekozen.size||!!bezig;k.textContent=`Opruimen (${gekozen.size})`;});
