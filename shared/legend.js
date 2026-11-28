@@ -8,7 +8,7 @@
   const NS='http://www.w3.org/2000/svg';
   const FONT='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif';
   const size=a=>a&&a.orient==='staand'?[300,400]:[400,300];
-  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const pts=P=>P.map(p=>(+p[0]).toFixed(1)+','+(+p[1]).toFixed(1)).join(' ');
 
   function arrowSvg(P,k){

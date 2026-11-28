@@ -2,7 +2,7 @@
    intekenen met een rode stippellijn en rode kruizen over het oude tracé. Het origineel en de tekening
    blijven bewaard (s.kaartTrace), het samengestelde beeld komt in bijlage 'trace_geo' voor het document. */
 (function(){
-  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const MAX=2400,ROOD='#E53935',WIT='#ffffff';
   let cssOk=false;
   function css(){if(cssOk)return;cssOk=true;const st=document.createElement('style');st.textContent=`
@@ -79,7 +79,7 @@
     (P.lijnen||[]).forEach(l=>{if(l.length<2)return;
       o+=`<polyline points="${pts(l)}" fill="none" stroke="${WIT}" stroke-width="${lw*1.9}" stroke-dasharray="${dash.join(' ')}" stroke-linejoin="round"/>`;
       o+=`<polyline points="${pts(l)}" fill="none" stroke="${ROOD}" stroke-width="${lw}" stroke-dasharray="${dash.join(' ')}" stroke-linejoin="round"/>`;});
-    (P.kruizen||[]).forEach(([x,y])=>{const d=`M${x-kr} ${y-kr}L${x+kr} ${y+kr}M${x+kr} ${y-kr}L${x-kr} ${y+kr}`;
+    (P.kruizen||[]).forEach(([x,y])=>{x=+x;y=+y;const d=`M${x-kr} ${y-kr}L${x+kr} ${y+kr}M${x+kr} ${y-kr}L${x-kr} ${y+kr}`;
       o+=`<path d="${d}" stroke="${WIT}" stroke-width="${lw*2.6}" stroke-linecap="round"/><path d="${d}" stroke="${ROOD}" stroke-width="${lw*1.5}" stroke-linecap="round"/>`;});
     return o;}
   async function samenstellen(P){const im=await laadImg(P.orig),cv=document.createElement('canvas');cv.width=P.w;cv.height=P.h;const g=cv.getContext('2d');
@@ -97,7 +97,7 @@
   /* ---------- bewerken ---------- */
   async function editor(s,klaar,o={}){css();o=o||{};
     if(!s.kaartTrace||!s.kaartTrace.orig){const b=s.bijlagen.trace_geo,im=await laadImg(b);s.kaartTrace={orig:b,w:im.naturalWidth,h:im.naturalHeight,lijnen:[],kruizen:[]};}
-    const P={...s.kaartTrace,lijnen:(s.kaartTrace.lijnen||[]).map(l=>l.slice()),kruizen:(s.kaartTrace.kruizen||[]).slice()};
+    const P={...s.kaartTrace,lijnen:(s.kaartTrace.lijnen||[]).map(l=>l.slice()),kruizen:(s.kaartTrace.kruizen||[]).slice()};P.w=+P.w||1;P.h=+P.h||1; // maten altijd als getal
     const hist=[];const snap=()=>hist.push(JSON.stringify({l:P.lijnen,k:P.kruizen}));
     const u=URL.createObjectURL(P.orig);let modus='lijn',gewijzigd=false;
     const d=document.createElement('div');d.className='ple';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Kaart met tracé bewerken');

@@ -38,13 +38,13 @@
 <main class="page" id="main"><p class="note">Laden…</p></main>
 <script src="shared/thema.js"></script>
 <script src="shared/vendor/supabase/supabase.js"></script>
-<script src="shared/online.js?v=107"></script>
+<script src="shared/online.js?v=109"></script>
 <script src="shared/store.js"></script>
 <script src="shared/blobveilig.js"></script>
-<script src="shared/sync.js?v=107"></script>
+<script src="shared/sync.js?v=109"></script>
 <script>
 const $=id=>document.getElementById(id),main=$('main');
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROL={beheerder:'Masterbeheerder',beheerder_bedrijf:'Bedrijfsbeheerder',gebruiker:'Medewerker'};
 const melding=(id,t,ok)=>{const e=$(id);if(e){e.textContent=t||'';e.className='melding '+(ok?'ok':'fout');e.hidden=!t;}};
 // uitnodiging uit de link onthouden (ook als je eerst nog moet inloggen)
@@ -63,8 +63,8 @@ async function render(){
   <div class="blok"><h2>Ingelogd</h2><p>${esc(p.user.email)}${p.beheerder?' · <span class="label">Masterbeheerder</span>':''}</p>
     ${p.actief?'<div class="rij"><a class="btn pri" href="index.html">Naar de schouwen</a></div>':''}<div class="rij"><button class="btn klein" id="uit">Uitloggen</button></div></div>
   ${p.bedrijven.length?`<div class="blok"><h2>Bedrijf</h2>
-    ${p.bedrijven.length>1?`<label for="kies">Werken voor</label><select id="kies">${p.bedrijven.map(x=>`<option value="${x.id}"${x.id===p.actief?' selected':''}>${esc(x.naam)}</option>`).join('')}</select>`:`<p><b style="color:var(--ink)">${esc(b.naam)}</b></p>`}
-    <p style="margin-top:10px">Jouw rol: <span class="label">${ROL[b.rol]||b.rol}</span></p></div>`
+    ${p.bedrijven.length>1?`<label for="kies">Werken voor</label><select id="kies">${p.bedrijven.map(x=>`<option value="${esc(x.id)}"${x.id===p.actief?' selected':''}>${esc(x.naam)}</option>`).join('')}</select>`:`<p><b style="color:var(--ink)">${esc(b.naam)}</b></p>`}
+    <p style="margin-top:10px">Jouw rol: <span class="label">${esc(ROL[b.rol]||b.rol)}</span></p></div>`
   :`<div class="blok"><h2>Nog geen bedrijf</h2><p>Je hoort nog niet bij een bedrijf. Vraag een uitnodiging aan de beheerder van je bedrijf, of vul hier je code in.</p>
     <label for="ucode">Uitnodigingscode</label><input id="ucode" class="code" autocapitalize="characters" autocomplete="off" placeholder="bijv. K7M2Q9XA">
     <div class="rij"><button class="btn pri" id="ugo">Meedoen</button></div><p class="melding" id="um" hidden></p>
@@ -88,7 +88,7 @@ async function render(){
   if(b&&magBeheren){
     $('ngo').onclick=async()=>{const rol=$('nrol').value;try{const u=await Online.maakUitnodiging(b.id,rol);
       const tekst=`Je bent uitgenodigd voor Zoofi (${b.naam}) als ${ROL[rol].toLowerCase()}. Open deze link en maak een account (of log in): ${u.link}  (code: ${u.code})`;
-      $('nres').innerHTML=`<div class="linkvak">${esc(u.link)}<br>Code: <b>${u.code}</b></div><div class="rij">
+      $('nres').innerHTML=`<div class="linkvak">${esc(u.link)}<br>Code: <b>${esc(u.code)}</b></div><div class="rij">
         <a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(tekst)}" target="_blank" rel="noopener">Via WhatsApp</a>
         <button class="btn" id="ndeel">Delen…</button><button class="btn" id="nkop">Kopiëren</button></div>`;
       $('ndeel').onclick=()=>{if(navigator.share)navigator.share({title:'Uitnodiging Zoofi',text:tekst}).catch(()=>{});else location.href='mailto:?subject='+encodeURIComponent('Uitnodiging Zoofi')+'&body='+encodeURIComponent(tekst);};
@@ -98,13 +98,13 @@ async function render(){
 }
 async function lijsten(b,p){
   try{const L=await Online.leden(b.id);$('leden').innerHTML=L.length?L.map(l=>`<li><span class="w"><b>${esc(l.email||'—')}</b>${l.user_id===p.user.id?'<small>jij</small>':''}</span>
-      <select data-rol="${l.user_id}" aria-label="Rol van ${esc(l.email)}"><option value="gebruiker"${l.rol==='gebruiker'?' selected':''}>Medewerker</option><option value="beheerder_bedrijf"${l.rol==='beheerder_bedrijf'?' selected':''}>Bedrijfsbeheerder</option></select>
-      ${l.user_id===p.user.id?'':`<button class="btn klein rood" data-weg="${l.user_id}" aria-label="${esc(l.email)} verwijderen">Weg</button>`}</li>`).join(''):'<li><span class="w">Nog geen collega\'s. Nodig iemand uit.</span></li>';
+      <select data-rol="${esc(l.user_id)}" aria-label="Rol van ${esc(l.email)}"><option value="gebruiker"${l.rol==='gebruiker'?' selected':''}>Medewerker</option><option value="beheerder_bedrijf"${l.rol==='beheerder_bedrijf'?' selected':''}>Bedrijfsbeheerder</option></select>
+      ${l.user_id===p.user.id?'':`<button class="btn klein rood" data-weg="${esc(l.user_id)}" aria-label="${esc(l.email)} verwijderen">Weg</button>`}</li>`).join(''):'<li><span class="w">Nog geen collega\'s. Nodig iemand uit.</span></li>';
     document.querySelectorAll('[data-rol]').forEach(s=>s.onchange=async()=>{try{await Online.zetRol(b.id,s.dataset.rol,s.value);}catch(e){alert(e.message);}});
     document.querySelectorAll('[data-weg]').forEach(k=>k.onclick=async()=>{if(!confirm('Deze collega uit het bedrijf halen?'))return;try{await Online.verwijderLid(b.id,k.dataset.weg);lijsten(b,p);}catch(e){alert(e.message);}});
   }catch(e){$('leden').innerHTML=`<li><span class="w rood">${esc(e.message)}</span></li>`;}
   try{const U=(await Online.uitnodigingen(b.id)).filter(u=>!u.gebruikt_door);const nu=Date.now();
-    $('uitn').innerHTML=U.length?U.map(u=>`<li><span class="w"><b>${u.code}</b><small>${ROL[u.rol]} · ${new Date(u.verloopt)<nu?'verlopen':'geldig tot '+new Date(u.verloopt).toLocaleDateString('nl-NL')}</small></span><button class="btn klein" data-in="${u.code}">Intrekken</button></li>`).join(''):'<li><span class="w">Geen open uitnodigingen.</span></li>';
+    $('uitn').innerHTML=U.length?U.map(u=>`<li><span class="w"><b>${esc(u.code)}</b><small>${esc(ROL[u.rol]||u.rol)} · ${new Date(u.verloopt)<nu?'verlopen':'geldig tot '+new Date(u.verloopt).toLocaleDateString('nl-NL')}</small></span><button class="btn klein" data-in="${esc(u.code)}">Intrekken</button></li>`).join(''):'<li><span class="w">Geen open uitnodigingen.</span></li>';
     document.querySelectorAll('[data-in]').forEach(k=>k.onclick=async()=>{try{await Online.trekIn(k.dataset.in);lijsten(b,p);}catch(e){alert(e.message);}});
   }catch(e){$('uitn').innerHTML=`<li><span class="w rood">${esc(e.message)}</span></li>`;}
 }

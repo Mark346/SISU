@@ -77,7 +77,7 @@ const $=id=>document.getElementById(id);
   let v='';try{v=localStorage.getItem('sisu.tekst')||'';}catch(e){}zet(v);
   k.forEach(b=>b.onclick=()=>{v=b.dataset.tg;try{v?localStorage.setItem('sisu.tekst',v):localStorage.removeItem('sisu.tekst');}catch(e){}zet(v);});})();
 /* Donkere stand: shared/thema.js regelt de schakelaar (data-thema-knop) en bewaart de keuze in 'sisu.thema' */
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const OPT=[['verplicht','Verplicht'],['wenselijk','Wenselijk'],['nee','Nee']];
 const VOLG=['verplicht','wenselijk','nee'],NAAM={verplicht:'Verplicht',wenselijk:'Wenselijk',nee:'Nee'};
 function btn(f,kant,v){const vast=kant==='in'&&f.vast==='in',w=kant==='in'?'Input':'Output';

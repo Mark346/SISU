@@ -68,7 +68,7 @@ h2{font-size:22px;margin:22px 0 10px}
 /* Loop-spoor: jij loopt en maakt foto's bij elke knik; de telefoon meet hoe ver en welke kant op,
    en tekent daarmee de pijl op de vorige foto. */
 const $=id=>document.getElementById(id),main=$('main');
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const D2R=Math.PI/180,SIM=new URLSearchParams(location.search).has('sim');
 const nl0=v=>Math.round(v).toLocaleString('nl-NL');
 const norm=a=>{a=((a%360)+540)%360-180;return a;};           // -180..180
@@ -287,13 +287,13 @@ async function refresh(){
    ${head==null&&!SIM&&l.fase!=='klaar'?'<div class="row"><button class="btn" id="perm">Sensoren toestaan</button></div>':''}
    <h2>Spoor</h2>
    ${pickMode?'<p class="note">Tik op de foto vanaf waar het tracé anders loopt. De foto\'s daarna vervallen.</p>':''}
-   ${photos.length?`<div class="spoor">${photos.map((p,i)=>`<button class="sp${p.status==='vervallen'?' vv':''}${pickMode&&p.status!=='vervallen'?' pick':''}" data-id="${p.id}"><div class="im" data-i="${i}"><img src="${urls[p.id]}" alt="Foto ${i+1}"></div><span class="t">Foto ${i+1}${p.status==='vervallen'?' · vervalt':''}<small>${esc(mBadge(p))||'&nbsp;'}</small></span></button>`).join('')}</div>
+   ${photos.length?`<div class="spoor">${photos.map((p,i)=>`<button class="sp${p.status==='vervallen'?' vv':''}${pickMode&&p.status!=='vervallen'?' pick':''}" data-id="${esc(p.id)}"><div class="im" data-i="${i}"><img src="${urls[p.id]}" alt="Foto ${i+1}"></div><span class="t">Foto ${i+1}${p.status==='vervallen'?' · vervalt':''}<small>${esc(mBadge(p))||'&nbsp;'}</small></span></button>`).join('')}</div>
      <p class="note">Tik op een foto om de lijn bij te vegen of een symbool te verplaatsen.</p>`:'<p class="note">Nog geen foto\'s.</p>'}
    <h2>Tellers</h2>
    <div class="tel">
      <div class="r"><div class="l">Meters buiten tracé<small>${esc(T.metersNote||'gps-spoor')}</small></div><span class="v" id="tmv">${nl0(T.meters||0)} m</span></div>
-     <div class="r"><div class="l">Invoeringen<small>1 als het eindpunt Invoer gevel is.</small></div><span class="v" id="ti">${T.invoeringen||0}</span></div>
-     <div class="r"><div class="l">Boringen/persingen</div><button class="step" id="bm" aria-label="Eén minder">−</button><span class="v" id="tb">${T.boringen||0}</span><button class="step" id="bp" aria-label="Eén meer">+</button></div>
+     <div class="r"><div class="l">Invoeringen<small>1 als het eindpunt Invoer gevel is.</small></div><span class="v" id="ti">${esc(T.invoeringen||0)}</span></div>
+     <div class="r"><div class="l">Boringen/persingen</div><button class="step" id="bm" aria-label="Eén minder">−</button><span class="v" id="tb">${esc(T.boringen||0)}</span><button class="step" id="bp" aria-label="Eén meer">+</button></div>
    </div>
    <div class="set"><label for="stp">Staplengte (reserve)</label><input id="stp" inputmode="decimal" value="${String(stepLen).replace('.',',')}"><span>m</span></div>
    <div class="row" style="margin-top:20px"><a class="btn pri" href="shared/document.html?survey=${encodeURIComponent(S.id)}">Naar document</a></div>

@@ -73,7 +73,7 @@
 <script src="pdfdoc.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=t=>{$('msg').textContent=t||'';};
 let cur=null,urls=[];
 
@@ -122,8 +122,8 @@ async function show(id){
     case 'kop':return `<h2>${esc(b.tekst)}</h2>`;
     case 'rijen':return `<table class="tel">${b.rijen.map(r=>`<tr class="${r.mist?'mist':''}"><td>${esc(r.l)}</td><td class="n">${r.v?esc(r.v):(r.mist?'<span class="ont">ontbreekt</span>':'')}</td></tr>`).join('')}</table>`;
     case 'beeld':return `<div class="beeld"><div class="bl">${esc(b.l)}</div>${b.blob?`<img src="${U(b.blob)}" alt="${esc(b.l)}">`:b.tekst?`<p class="nvt">${esc(b.tekst)}</p>`:(b.mist?'<p><span class="ont">ontbreekt</span></p>':'<p class="leeg">—</p>')}</div>`;
-    case 'fotos':return b.fotos.length?`<div class="grid">${b.fotos.map(p=>{nr++;const o=(p.ann&&p.ann.orient)||'liggend';
-      return `<figure class="vak" style="margin:0"><div class="box"><div class="ph ${o}" data-id="${p.id}"><img src="${U(p.blob)}" alt="Foto ${nr}"></div></div><figcaption class="cap"><b>Foto ${nr}</b>${esc(p.bijschrift||'')}</figcaption></figure>`;}).join('')}</div>`
+    case 'fotos':return b.fotos.length?`<div class="grid">${b.fotos.map(p=>{nr++;const o=(p.ann&&p.ann.orient)==='staand'?'staand':'liggend';
+      return `<figure class="vak" style="margin:0"><div class="box"><div class="ph ${o}" data-id="${esc(p.id)}"><img src="${U(p.blob)}" alt="Foto ${nr}"></div></div><figcaption class="cap"><b>Foto ${nr}</b>${esc(p.bijschrift||'')}</figcaption></figure>`;}).join('')}</div>`
       :`<p>${b.mist?'<span class="ont">'+esc(b.l)+' ontbreken</span>':''}</p>`;
     case 'vg':return b.items.length?`<table class="vgt"><tr><th>Aspect</th><th>Risico's</th><th>Afspraken / randvoorwaarden</th></tr>${b.items.map(a=>`<tr><td><small>${esc(a.groep)}</small><br>${esc(a.aspect)}</td><td>${esc(a.risico)}</td><td>${esc(a.afspraak)}</td></tr>`).join('')}</table>`
       :`<p>${b.mist?'<span class="ont">V&amp;G nog niet nagelopen</span>':'Geen aspecten aangekruist.'}</p>`;

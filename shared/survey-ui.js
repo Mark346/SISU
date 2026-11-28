@@ -10,8 +10,9 @@
    })  Vereist store.js en editor.js (voor stripBind). */
 (function(){
   const $=id=>document.getElementById(id);
-  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtD=d=>d?new Date(d).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}):'';
+  const kl=c=>/^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i.test(String(c))?c:''; // alleen een echte kleur in style=
   const nl1=v=>(Math.round(v*10)/10).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1});
   const CSS=`
 .sui h2{font-size:1.375rem;font-weight:800;margin:24px 0 10px}
@@ -209,10 +210,10 @@
     // statusregel: gekleurd bolletje + "Uitwerking · vandaag" (+ "gemaakt in …" als het uit een andere variant komt);
     // klaar met open velden: "Klaar · 3 open" in waarschuwingskleur
     const sst=x=>{const m=Velden.statusMeta(st(x)),vo=Velden.voortgang(x,fotos[x.id],'uit'),onv=m.id==='klaar'&&x.onvolledig&&vo.mist.length;
-      return `<span class="sst"><i class="dot" style="background:${m.kleur}"></i><span>${onv?`<span class="wrn">Klaar · ${vo.mist.length} open</span>`:esc(m.naam)} · ${esc(relD(x.datum))}${x.variant&&x.variant!==cfg.variant?' · gemaakt in '+esc(NAMEN[x.variant]||x.variant):''}</span></span>`;};
+      return `<span class="sst"><i class="dot" style="background:${kl(m.kleur)}"></i><span>${onv?`<span class="wrn">Klaar · ${vo.mist.length} open</span>`:esc(m.naam)} · ${esc(relD(x.datum))}${x.variant&&x.variant!==cfg.variant?' · gemaakt in '+esc(NAMEN[x.variant]||x.variant):''}</span></span>`;};
     const typB=x=>{const v=cfg.typeKiezen&&x.velden&&x.velden.type_aansluiting;return v==='OFFNET'||v==='ONNET'?`<em class="styb ${v==='ONNET'?'on':''}">${v}</em>`:'';};
     const docr=x=>{const v=Velden.voortgang(x,fotos[x.id],'uit');return `<span class="sdoc">Gegevens ${v.klaar}/${v.totaal}</span>`;};
-    const fold=(id,open,label,lijst,kleur)=>`<button class="sfold" id="${id}" aria-expanded="${open}"><i class="dot" style="background:${kleur}"></i>${label}<span class="n">· ${lijst.length===1?esc(lijst[0].adres||'zonder adres'):lijst.length+' schouwen'}</span>${ICO.pijl}</button>`;
+    const fold=(id,open,label,lijst,kleur)=>`<button class="sfold" id="${id}" aria-expanded="${open}"><i class="dot" style="background:${kl(kleur)}"></i>${label}<span class="n">· ${lijst.length===1?esc(lijst[0].adres||'zonder adres'):lijst.length+' schouwen'}</span>${ICO.pijl}</button>`;
     const kaart=(x,knoppen)=>`<div class="sdone"><div class="sh"><b>${esc(x.adres||'zonder adres')}</b>${sst(x)}</div>${knoppen}</div>`;
     const pafMenu=!!(window.Paf&&cfg.typeKiezen);
     main.innerHTML=`
@@ -340,7 +341,7 @@
     if(cfg.fotoVakken&&window.KaartTrace&&(s.velden||{}).type_aansluiting==='OFFNET')kaart+=KaartTrace.html(s);
     el.innerHTML=`<div class="sstat"><div class="shd" id="sbH" tabindex="0" role="group" aria-label="Status ${esc(Velden.statusMeta(cur).naam)}, stap ${idx+1} van ${Velden.STATUS.length}. Lang drukken om de status terug te zetten.">
       <div class="sht"><b>${esc(s.adres||'Schouw')}</b><span>stap ${idx+1} van ${Velden.STATUS.length}</span></div>
-      <ol class="sstep" aria-hidden="true">${Velden.STATUS.map((x,i)=>`<li class="${i===idx?'nu':''}"><i style="${i<=idx?'background:'+x.kleur:''}"></i><span>${esc(x.naam)}</span></li>`).join('')}</ol></div>${pafNoot(s)}${kaart}</div>`;
+      <ol class="sstep" aria-hidden="true">${Velden.STATUS.map((x,i)=>`<li class="${i===idx?'nu':''}"><i style="${i<=idx&&kl(x.kleur)?'background:'+kl(x.kleur):''}"></i><span>${esc(x.naam)}</span></li>`).join('')}</ol></div>${pafNoot(s)}${kaart}</div>`;
     if(!el.isConnected)return;langDruk(el.querySelector('#sbH'),()=>terugBlad(s,reopen));
     if(window.KaartTrace)KaartTrace.bind(el,s,reopen);
     if(cfg.fotoVakken)tegels(el,ph);
@@ -407,15 +408,15 @@
           +onder.map(({a,i})=>`<div class="row"><button class="btn" data-a="${i}">${esc(a.label)}</button></div>`).join('');})()}
      ${seg}
      <div class="fhead"><h2>Foto's</h2>${ph.length?`<span>${ok.length} van ${ph.length} in document</span>`:''}</div>
-     ${ph.length?`<div class="strip">${ph.map((p,i)=>`<button class="th${p.status==='vervallen'?' vv':''}" data-id="${p.id}" aria-label="Foto ${i+1}${p.sectie==='binnen'?', binnen':''}${p.status==='vervallen'?', vervalt':''}"><img src="${uf(p)}" alt=""><span>${i+1}${p.sectie==='binnen'?' · binnen':''}${p.status==='vervallen'?' · vervalt':''}</span></button>`).join('')}</div>
+     ${ph.length?`<div class="strip">${ph.map((p,i)=>`<button class="th${p.status==='vervallen'?' vv':''}" data-id="${esc(p.id)}" aria-label="Foto ${i+1}${p.sectie==='binnen'?', binnen':''}${p.status==='vervallen'?', vervalt':''}"><img src="${uf(p)}" alt=""><span>${i+1}${p.sectie==='binnen'?' · binnen':''}${p.status==='vervallen'?' · vervalt':''}</span></button>`).join('')}</div>
      <p class="note">Tik om te bewerken. Lang drukken: vervalt (ander tracé) of terugzetten.</p>`:'<p class="note">Nog geen foto\'s. Begin bij de aansluiting op het netwerk.</p>'}
      <h2>Tellers</h2>
      <div class="tel">
        ${on?'':cfg.metersZelf
          ?`<div class="r"><div class="l"><label for="tm" style="margin:0">Meters buiten tracé</label><small>Zelf invullen: deze variant meet niet.</small></div><input id="tm" inputmode="decimal" value="${esc(T.meters||'')}" placeholder="0"></div>`
-         :`<div class="r"><div class="l">Meters buiten tracé<small>${esc(T.metersNote||'')}</small></div><span class="v" id="tmv">${nl1(T.meters||0)} m</span></div>`}
-       ${on?'':`<div class="r"><div class="l">Invoeringen<small>${esc(cfg.invoerUitleg||'Telt de app.')}</small></div><span class="v" id="ti">${T.invoeringen||0}</span></div>
-       <div class="r"><div class="l">Boringen/persingen</div><button class="step" id="bm" aria-label="Eén minder">−</button><span class="v" id="tb">${T.boringen||0}</span><button class="step" id="bp" aria-label="Eén meer">+</button></div>`}
+         :`<div class="r"><div class="l">Meters buiten tracé<small>${esc(T.metersNote||'')}</small></div><span class="v" id="tmv">${esc(nl1(+T.meters||0))} m</span></div>`}
+       ${on?'':`<div class="r"><div class="l">Invoeringen<small>${esc(cfg.invoerUitleg||'Telt de app.')}</small></div><span class="v" id="ti">${esc(T.invoeringen||0)}</span></div>
+       <div class="r"><div class="l">Boringen/persingen</div><button class="step" id="bm" aria-label="Eén minder">−</button><span class="v" id="tb">${esc(T.boringen||0)}</span><button class="step" id="bp" aria-label="Eén meer">+</button></div>`}
        ${binnenAan()||on?`<div class="r"><div class="l"><label for="tmb" style="margin:0">Meters binnen tracé</label><small>Zelf invullen.</small></div><input id="tmb" inputmode="decimal" value="${esc(T.metersBinnen!=null?T.metersBinnen:'')}" placeholder="0"></div>`:''}
      </div>
      ${voet(s)}`;
@@ -455,7 +456,7 @@
     history.replaceState(null,'',location.pathname);start();}
   /* foto verwijderd: meteen overal uit beeld halen en daarna het scherm opnieuw opbouwen vanuit de opslag */
   addEventListener('foto-weg',e=>{const id=e.detail&&e.detail.id;if(!id)return;
-    document.querySelectorAll(`[data-id="${id}"],[data-pid="${id}"]`).forEach(el=>{const k=el.closest('.rolk');if(k&&el.classList.contains('rt')){el.innerHTML='<i class="uitr" aria-hidden="true">!</i>';const sm=k.querySelector('small');if(sm)sm.textContent='Ontbreekt · tik om te maken';k.classList.add('wrn');}else el.remove();});
+    document.querySelectorAll(`[data-id="${CSS.escape(id)}"],[data-pid="${CSS.escape(id)}"]`).forEach(el=>{const k=el.closest('.rolk');if(k&&el.classList.contains('rt')){el.innerHTML='<i class="uitr" aria-hidden="true">!</i>';const sm=k.querySelector('small');if(sm)sm.textContent='Ontbreekt · tik om te maken';k.classList.add('wrn');}else el.remove();});
     if(survey&&e.detail.surveyId===survey.id)setTimeout(async()=>{const s=await Store.surveys.get(survey.id);if(s&&!document.querySelector('.ved'))show(s);},350);});
   addEventListener('popstate',e=>{if(!cfg||!cfg.fotoVakken)return;const st=e.state||{};if(st.geg||st.ed||st.pg)return;
     if(!st.s){if(survey){survey=null;view=null;start();}return;}   // terug naar de lijst
@@ -486,22 +487,22 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
      ${V.length?`<div class="snext wrn"><div class="t"><b>${V.length} nog te doen</b></div></div>`:'<div class="snext"><div class="t"><b style="color:var(--ok)">✓ Compleet</b><small>Alles wat verplicht is, is er.</small></div></div>'}
      ${(()=>{const R=Velden.ROLLEN(s).filter(f=>f.sectie===x);if(!R.length&&!kast)return'';
        return `<h2>Verplichte foto's</h2><div class="rolg">${R.map(f=>{const p=ph.find(q=>q.status!=='vervallen'&&q.rol===f.rol);
-         return `<button class="rolk${p?'':' wrn'}" data-rol="${f.k}"><span class="rt"${p?` data-pid="${p.id}"`:''}>${p?`<img src="${uf(p)}" alt="">`:'<i class="uitr" aria-hidden="true">!</i>'}</span><span class="rn"><b>${esc(f.kort||f.l)}</b><small>${p?'✓ Gemaakt · tik om te bewerken':'Ontbreekt · tik om te maken'}</small></span>${ICO.pijl}</button>`;}).join('')}</div>`;})()}
-     ${kast?`<div class="kgrp${kb&&!kOpen?'':' wrn'}"><button class="rolk" id="kSlot"><span class="rt"${kb&&(s.bijlageBron||{}).afw_foto?` data-pid="${s.bijlageBron.afw_foto}"`:''}>${kb?`<img src="${ku}" alt="">`:'<i class="uitr" aria-hidden="true">!</i>'}</span><span class="rn"><b>Afwerkpunt klantlocatie (kast)</b><small>${kp?'✓ Gemaakt · tik om te bewerken':kb?'✓ Foto van de kast':'Ontbreekt · tik om te maken'}</small></span>${ICO.pijl}</button>
+         return `<button class="rolk${p?'':' wrn'}" data-rol="${f.k}"><span class="rt"${p?` data-pid="${esc(p.id)}"`:''}>${p?`<img src="${uf(p)}" alt="">`:'<i class="uitr" aria-hidden="true">!</i>'}</span><span class="rn"><b>${esc(f.kort||f.l)}</b><small>${p?'✓ Gemaakt · tik om te bewerken':'Ontbreekt · tik om te maken'}</small></span>${ICO.pijl}</button>`;}).join('')}</div>`;})()}
+     ${kast?`<div class="kgrp${kb&&!kOpen?'':' wrn'}"><button class="rolk" id="kSlot"><span class="rt"${kb&&(s.bijlageBron||{}).afw_foto?` data-pid="${esc(s.bijlageBron.afw_foto)}"`:''}>${kb?`<img src="${ku}" alt="">`:'<i class="uitr" aria-hidden="true">!</i>'}</span><span class="rn"><b>Afwerkpunt klantlocatie (kast)</b><small>${kp?'✓ Gemaakt · tik om te bewerken':kb?'✓ Foto van de kast':'Ontbreekt · tik om te maken'}</small></span>${ICO.pijl}</button>
      <div class="gin"><button class="gopt" id="kMeer" aria-expanded="false"><span>Gegevens kast${kOpen?` · ${kOpen} open`:' · ✓'}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
      <div id="kVeld" class="kveld" hidden></div></div>`:''}
-     ${kast?`<h2 class="opth">Optioneel</h2><button class="rolk" id="pSlot"><span class="rt"${pp?` data-pid="${pp.id}"`:''}>${pb?`<img src="${pu}" alt="">`:`<i class="uitr opt" aria-hidden="true">+</i>`}</span><span class="rn"><b>Plattegrond</b><small>${pp?'✓ Gemaakt · tik om te bewerken':pb?'✓ Foto van de plattegrond':'Bijv. de plattegrond met vluchtroutes'}</small></span>${ICO.pijl}</button>`:''}
+     ${kast?`<h2 class="opth">Optioneel</h2><button class="rolk" id="pSlot"><span class="rt"${pp?` data-pid="${esc(pp.id)}"`:''}>${pb?`<img src="${pu}" alt="">`:`<i class="uitr opt" aria-hidden="true">+</i>`}</span><span class="rn"><b>Plattegrond</b><small>${pp?'✓ Gemaakt · tik om te bewerken':pb?'✓ Foto van de plattegrond':'Bijv. de plattegrond met vluchtroutes'}</small></span>${ICO.pijl}</button>`:''}
      <div class="fhead"><h2>Overige foto's ${x}</h2>${Lov.length?`<span>${Lov.filter(p=>p.status!=='vervallen').length} in document</span>`:''}</div>
      <div class="sacts" style="margin-bottom:12px">${pri?`<button class="btn pri" id="fCam" style="flex:1;width:100%">${ICO.camera}${esc(pri.label)}</button>`:''}</div>
-     ${Lov.length?`<div class="strip">${Lov.map(p=>{const i=nrO(p)-1;return `<button class="th${p.status==='vervallen'?' vv':''}" data-id="${p.id}" aria-label="Foto ${i+1}${p.status==='vervallen'?', vervalt':''}"><img src="${uf(p)}" alt=""><span>${i+1}${p.status==='vervallen'?' · vervalt':''}</span></button>`;}).join('')}</div>
+     ${Lov.length?`<div class="strip">${Lov.map(p=>{const i=nrO(p)-1;return `<button class="th${p.status==='vervallen'?' vv':''}" data-id="${esc(p.id)}" aria-label="Foto ${i+1}${p.status==='vervallen'?', vervalt':''}"><img src="${uf(p)}" alt=""><span>${i+1}${p.status==='vervallen'?' · vervalt':''}</span></button>`;}).join('')}</div>
      <p class="note">Tik om te bewerken. Lang drukken om te verwijderen.</p>`:`<p class="note">Nog geen overige foto's ${x}.</p>`}
      <h2>Tellers ${x}</h2>
      ${x==='buiten'?`<div class="tel">
        ${cfg.metersZelf
          ?`<div class="r"><div class="l"><label for="tm" style="margin:0">Meters buiten tracé</label><small>Zelf invullen.</small></div><input id="tm" inputmode="decimal" value="${esc(T.meters||'')}" placeholder="0"></div>`
-         :`<div class="r"><div class="l">Meters buiten tracé<small>${esc(T.metersNote||'')}</small></div><span class="v" id="tmv">${nl1(T.meters||0)} m</span></div>`}
-       <div class="r"><div class="l">Invoeringen<small>${esc(cfg.invoerUitleg||'Telt de app.')}</small></div><span class="v" id="ti">${T.invoeringen||0}</span></div>
-       <div class="r"><div class="l">Boringen/persingen</div><button class="step" id="bm" aria-label="Eén minder">−</button><span class="v" id="tb">${T.boringen||0}</span><button class="step" id="bp" aria-label="Eén meer">+</button></div></div>`
+         :`<div class="r"><div class="l">Meters buiten tracé<small>${esc(T.metersNote||'')}</small></div><span class="v" id="tmv">${esc(nl1(+T.meters||0))} m</span></div>`}
+       <div class="r"><div class="l">Invoeringen<small>${esc(cfg.invoerUitleg||'Telt de app.')}</small></div><span class="v" id="ti">${esc(T.invoeringen||0)}</span></div>
+       <div class="r"><div class="l">Boringen/persingen</div><button class="step" id="bm" aria-label="Eén minder">−</button><span class="v" id="tb">${esc(T.boringen||0)}</span><button class="step" id="bp" aria-label="Eén meer">+</button></div></div>`
       :`<div id="bVeld"></div>`}
      <div class="sfoot"><button class="btn pri" id="fTerug">${x==='binnen'?'Binnen':'Buiten'} klaar</button></div>`;
     window.scrollTo(0,0);

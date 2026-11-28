@@ -53,7 +53,7 @@ const V=[
 ];
 const KEY='sisu.lastVariant';
 let last=null;try{last=localStorage.getItem(KEY);}catch(e){}
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.getElementById('tiles').innerHTML=V.map(v=>`<a class="tile${v.id===last?' last':''}" href="${v.href}" data-v="${v.id}">
   <span class="nm">${v.nm}</span><span class="ex">${v.ex}</span><span class="lab">${v.lab}</span>${v.id===last?'<span class="lastb">laatst gebruikt</span>':''}</a>`).join('');
 document.querySelectorAll('.tile').forEach(a=>a.addEventListener('click',()=>{try{localStorage.setItem(KEY,a.dataset.v);}catch(e){}}));

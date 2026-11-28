@@ -7,7 +7,7 @@
    Gegevens.bron = id => survey-object dat de pagina al in handen heeft (zodat niets wordt overschreven).
    Vereist store.js, velden.js en (voor foto's) camera.js. */
 (function(){
-  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const svg=(d,w)=>`<svg width="${w||22}" height="${w||22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const hoofd=t=>t?t[0].toUpperCase()+t.slice(1):t;
   const TERUG='M15 5l-7 7 7 7',VERDER='M9 5l7 7-7 7';
@@ -472,7 +472,7 @@
     const sub=fs=>fs.length?`${fs.length} nog te doen · ${esc(sec(fs))}`:'<span class="okk">✓ Compleet</span>';
     const ok=(fotos||[]).filter(p=>p.status!=='vervallen'&&p.blob);
     const thumbs=x=>{const L=ok.filter(p=>(p.sectie||'buiten')===x),max=7;if(!L.length)return'';
-      return `<span class="tdth">${L.slice(0,max).map(p=>{const u=URL.createObjectURL(p.blob);vkUrls.push(u);return `<span class="tdti" data-pid="${p.id}"><img src="${u}" alt=""></span>`;}).join('')}${L.length>max?`<b>+${L.length-max}</b>`:''}</span>`;};
+      return `<span class="tdth">${L.slice(0,max).map(p=>{const u=URL.createObjectURL(p.blob);vkUrls.push(u);return `<span class="tdti" data-pid="${esc(p.id)}"><img src="${u}" alt=""></span>`;}).join('')}${L.length>max?`<b>+${L.length-max}</b>`:''}</span>`;};
     const n=x=>ok.filter(p=>(p.sectie||'buiten')===x).length;
     const pijl=svg('M9 5l7 7-7 7',18);
     const af=s.afgerond||{};
@@ -504,7 +504,7 @@
         :bijl&&heeft?`<div class="grnu"><span class="grnf"><img src="${u(s.bijlagen[f.k])}" alt="Gekozen foto"></span><b>✓ Foto gekozen</b></div>`:`<p class="grleeg">Nog geen foto gekozen.</p>`}
       ${nu&&window.Editor?`<button class="btn pri" data-r="leg">Legenda toevoegen op deze foto</button>`:''}
       ${o.maak?`<button class="btn${nu?'':' pri'}" data-r="cam">${heeft?'Andere foto maken':'Foto maken'}</button><button class="btn" data-r="gal">Uit galerij</button>`:''}
-      ${!nu&&hier.length?`<p>Of kopieer een foto ${sx} die er al is, met de items erop:</p><div class="grk">${hier.map((p,i)=>`<button data-p="${p.id}" aria-label="Foto ${i+1} kopiëren"><img src="${u(p.blob)}" alt=""><span>${i+1}</span></button>`).join('')}</div>`:''}
+      ${!nu&&hier.length?`<p>Of kopieer een foto ${sx} die er al is, met de items erop:</p><div class="grk">${hier.map((p,i)=>`<button data-p="${esc(p.id)}" aria-label="Foto ${i+1} kopiëren"><img src="${u(p.blob)}" alt=""><span>${i+1}</span></button>`).join('')}</div>`:''}
       ${heeft?`<button class="btn" data-r="weg">${bijl?'Foto weghalen':'Niet meer als verplichte foto'}</button>`:''}
       <button class="btn" data-r="x">Annuleren</button></div>`;
     document.body.appendChild(d);d.querySelector('button').focus();

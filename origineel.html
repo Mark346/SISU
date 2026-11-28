@@ -258,7 +258,7 @@ const ITEMS={hh_n:{l:'Nieuwe handhole',sh:'sq',f:BR,s:GR,g:'Nieuw'},kp_n:{l:'Nie
  hh_b:{l:'Bestaande handhole',sh:'sq',f:TE,s:YE,g:'Bestaand'},kp_b:{l:'Bestaande koppeling',sh:'ci',f:TE,s:YE,g:'Bestaand'},
  srv:{l:'Serverkast',sh:'rc',f:'#fff',s:GR,g:'Binnen'},fdb:{l:'FDB lasbox',sh:'rc',f:BR,s:GR,t:'FDB',g:'Binnen'}};
 const $=id=>document.getElementById(id),app=$('app');
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 

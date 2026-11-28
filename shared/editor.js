@@ -122,7 +122,7 @@
 .vpop button.del{background:var(--red,#E4232B);color:#fff}
 `;
   function injectCss(){if(document.getElementById('vedcss'))return;const s=document.createElement('style');s.id='vedcss';s.textContent=CSS;document.head.appendChild(s);}
-  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clone=o=>JSON.parse(JSON.stringify(o||{}));
   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
@@ -283,19 +283,19 @@
     Legend.render(leg,st.ph.ann);
     hnd.setAttribute('viewBox',`0 0 ${W} ${H}`);hnd.setAttribute('preserveAspectRatio','none');
     let o='';
-    if(st.raw&&st.raw.length>1)o+=`<polyline points="${st.raw.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if(st.raw&&st.raw.length>1)o+=`<polyline points="${st.raw.map(p=>(+p[0])+','+(+p[1])).join(' ')}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>`;
     const bx=boxSel();if(bx){const {s,w,h}=bx,k=unitsPerPx(),L=s.x-w/2,T=s.y-h/2;
       o+=`<rect x="${L}" y="${T}" width="${w}" height="${h}" fill="none" stroke="#fff" stroke-width="${2*k}" stroke-dasharray="${5*k} ${4*k}"/>`;
       grepen(bx,k).forEach(([x,y])=>{o+=`<circle cx="${x}" cy="${y}" r="${10*k}" fill="#fff" stroke="#111" stroke-width="${3*k}"/>`;});}
     if(st.sel){const P=st.ph.ann[st.sel]||[];const k=unitsPerPx();
-      o+=`<polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="${2*k}" stroke-dasharray="${5*k} ${4*k}"/>`;
-      P.forEach(p=>{o+=`<circle cx="${p[0]}" cy="${p[1]}" r="${11*k}" fill="#fff" stroke="#111" stroke-width="${3*k}"/>`;});}
+      o+=`<polyline points="${P.map(p=>(+p[0])+','+(+p[1])).join(' ')}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="${2*k}" stroke-dasharray="${5*k} ${4*k}"/>`;
+      P.forEach(p=>{o+=`<circle cx="${+p[0]}" cy="${+p[1]}" r="${11*k}" fill="#fff" stroke="#111" stroke-width="${3*k}"/>`;});}
     hnd.innerHTML=o;
   }
   /* geselecteerd binnen-item (CPE + WODF, FDB, serverkast) met zijn maat */
   function boxSel(){if(!st||st.ssel==null)return null;const s=(st.ph.ann.syms||[])[st.ssel];const m=s&&Legend.boxMaat(s);if(!m){st.ssel=null;return null;}return {s,w:m[0],h:m[1]};}
   // vier hoekgrepen, net buiten het item, zodat je het midden nog kunt pakken om te verschuiven
-  const grepen=({s,w,h},k)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[s.x+a*(w/2+9*k),s.y+b*(h/2+9*k),a,b]);
+  const grepen=({s,w,h},k)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[+s.x+a*(w/2+9*k),+s.y+b*(h/2+9*k),a,b]);
   function unitsPerPx(){const el=st.root.querySelector('#vZm')||st.root.querySelector('#vPh');const r=el.getBoundingClientRect();return size()[0]/(r.width||1);}
 
   /* ---- aanraken: vegen, tikken, slepen, lang drukken ---- */
@@ -442,7 +442,7 @@
   /* ---- fotostrook ---- */
   function renderStrip(){
     if(!st)return;const box=st.root.querySelector('#vStrip');if(!box)return;
-    box.innerHTML=st.siblings.map((p,i)=>`<button class="th${p.id===st.ph.id?' on':''}${p.status==='vervallen'?' vv':''}" data-id="${p.id}" aria-label="Foto ${i+1}${p.status==='vervallen'?', vervalt':''}"><img src="${st.thumbs[p.id]}" alt=""><span>${i+1}${p.status==='vervallen'?' · vervalt':''}</span></button>`).join('')||'<p class="note">Nog geen foto\'s.</p>';
+    box.innerHTML=st.siblings.map((p,i)=>`<button class="th${p.id===st.ph.id?' on':''}${p.status==='vervallen'?' vv':''}" data-id="${esc(p.id)}" aria-label="Foto ${i+1}${p.status==='vervallen'?', vervalt':''}"><img src="${st.thumbs[p.id]}" alt=""><span>${i+1}${p.status==='vervallen'?' · vervalt':''}</span></button>`).join('')||'<p class="note">Nog geen foto\'s.</p>';
     if(Legend.thumb)box.querySelectorAll('.th[data-id]').forEach(b=>{const p=st.siblings.find(q=>q.id===b.dataset.id);if(p&&p.ann)Legend.thumb(b,p.ann);});
     box.querySelectorAll('.th').forEach(b=>stripBind(b,b.dataset.id,id=>{if(id!==st.ph.id){save(true);openEditor(id,st.opts);}},()=>st.siblings.find(p=>p.id===b.dataset.id),async p=>{if(p.id===st.ph.id){st.ph.status=p.status;await save(true);build();}else{await Store.photos.put(p);await loadSiblings();renderStrip();renderCaption();if(st.opts.onChange)st.opts.onChange(p);}},
       async p=>{if(p.id===st.ph.id){st.skNieuw=null;st.skVoor=null;close();return;}await loadSiblings();renderStrip();renderCaption();}));

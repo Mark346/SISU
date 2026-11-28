@@ -67,7 +67,7 @@
 <script src="shared/paf.js"></script>
 <script>
 /* omgekeerd: per veld van de schouw kiezen welk PAF-item het invult (de koppeling wordt per PAF-item bewaard) */
-const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SAMEN={'@adres_klant':{naam:'Adres klant',sub:'Straat, postcode en plaats in één keer',na:'klant_adres'},'@adres_loc':{naam:'Adres locatie',sub:'Straat, postcode en plaats in één keer',na:'loc_adres'}};
 const vbNaam=i=>`${i.groep} › ${i.sectie} › ${i.label}`;
 function itemOpties(L,sel,leeg){let g='',h=`<option value="">${esc(leeg||'Niet uit PAF')}</option>`;

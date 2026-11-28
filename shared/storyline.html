@@ -99,7 +99,7 @@
 /* Afronding: de schouw in de vorm van het document, per regel en per foto aan te passen,
    voordat het echte document wordt gemaakt. Ontbrekende verplichte onderdelen krijgen een ! */
 const $=id=>document.getElementById(id);
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nl1=v=>(Math.round(v*10)/10).toLocaleString('nl-NL',{maximumFractionDigits:1});
 const msg=t=>{$('msg').textContent=t||'';};
 const id=new URLSearchParams(location.search).get('survey');
@@ -162,13 +162,13 @@ function render(){
         case 'teller':{let ctl='';
           if(f.teller==='meters')ctl=S.variant==='veeg'?`<input data-tel="meters" inputmode="decimal" value="${esc(T.meters||'')}" placeholder="0" aria-label="${lab}"> m`:`${nl1(T.meters||0)} m${T.metersNote?' ('+esc(T.metersNote)+')':''}`;
           else if(f.teller==='metersBinnen')ctl=`<input data-tel="metersBinnen" inputmode="decimal" value="${esc(T.metersBinnen!=null?T.metersBinnen:'')}" placeholder="0" aria-label="${lab}"> m`;
-          else if(f.teller==='boringen')ctl=`<button class="stp" data-bor="-1" aria-label="Eén minder">−</button><b id="tb">${T.boringen||0}</b><button class="stp" data-bor="1" aria-label="Eén meer">+</button>`;
+          else if(f.teller==='boringen')ctl=`<button class="stp" data-bor="-1" aria-label="Eén minder">−</button><b id="tb">${esc(T.boringen||0)}</b><button class="stp" data-bor="1" aria-label="Eén meer">+</button>`;
           else ctl=`<b>${esc(v==null?0:v)}</b>`;
           rij.push(`<div class="dr tl${mist?' mist':''}" data-k="${f.k}"><span class="l">${mist?UIT:''}${lab}</span><span class="v">${ctl}</span></div>`);break;}
         case 'rolfoto':{const p=P.find(q=>q.status!=='vervallen'&&q.rol===f.rol);
           rij.push(`<button class="dr${mist?' mist':''}" data-rol="${f.k}"><span class="l">${lab}</span><span class="v">${p?`<img class="mini" src="${urls[p.id]}" alt="">${nr[p.id]?'Foto '+nr[p.id]:'Ja'}`:mist?ONT:'<span class="leeg">—</span>'}</span></button>`);break;}
         case 'foto':{flush();const bp=P.find(p=>p.id===(S.bijlageBron||{})[f.k]&&p.status!=='vervallen'),b=bp?bp.blob:(S.bijlagen||{})[f.k];let u='';if(b){u=URL.createObjectURL(b);urls['b_'+f.k]=u;}
-          out+=`<button class="db${mist?' mist':''}" ${f.k==='afw_foto'?'data-kast="1"':f.k==='trace_geo'&&window.KaartTrace?'data-kaart="1"':`data-sec="${Velden.groep(f)}"`}><div class="bl">${lab}</div>${b?(bp&&bp.ann?`<div class="phb" data-bron="${bp.id}" style="position:relative"><img src="${u}" alt="${lab}" style="display:block;width:100%"></div>`:`<img src="${u}" alt="${lab}">`):v==='nvt'?`<p><b>${esc(f.nvt||'Niet beschikbaar')}</b></p>`:`<div class="gat${mist?'':' stil'}">${mist?'<i class="ui">!</i>':''}${f.k==='trace_geo'&&window.KaartTrace?(mist?'Kaart ontbreekt':'Geen kaart')+' · tik om te importeren':(mist?'Foto ontbreekt':'Geen foto')+' · tik om toe te voegen'}</div>`}${b&&f.k==='trace_geo'&&window.KaartTrace?'<div style="margin-top:6px;font-size:14px;color:#666;font-weight:600">✎ Tik om het tracé aan te passen</div>':''}</button>`;break;}
+          out+=`<button class="db${mist?' mist':''}" ${f.k==='afw_foto'?'data-kast="1"':f.k==='trace_geo'&&window.KaartTrace?'data-kaart="1"':`data-sec="${Velden.groep(f)}"`}><div class="bl">${lab}</div>${b?(bp&&bp.ann?`<div class="phb" data-bron="${esc(bp.id)}" style="position:relative"><img src="${u}" alt="${lab}" style="display:block;width:100%"></div>`:`<img src="${u}" alt="${lab}">`):v==='nvt'?`<p><b>${esc(f.nvt||'Niet beschikbaar')}</b></p>`:`<div class="gat${mist?'':' stil'}">${mist?'<i class="ui">!</i>':''}${f.k==='trace_geo'&&window.KaartTrace?(mist?'Kaart ontbreekt':'Geen kaart')+' · tik om te importeren':(mist?'Foto ontbreekt':'Geen foto')+' · tik om toe te voegen'}</div>`}${b&&f.k==='trace_geo'&&window.KaartTrace?'<div style="margin-top:6px;font-size:14px;color:#666;font-weight:600">✎ Tik om het tracé aan te passen</div>':''}</button>`;break;}
         case 'fotos':{flush();const L=P.map((p,i)=>({p,i})).filter(x=>(x.p.sectie||'buiten')===f.sectie);
           out+=L.length?L.map(({p,i})=>kaart(p,i,nr,binnen)).join(''):`<div class="gat${mist?'':' stil'}">${mist?'<i class="ui">!</i>':''}Nog geen foto's ${esc(f.sectie)}</div>`;
           out+=`<button class="mk" data-naar="${f.sectie}">Foto's ${esc(f.sectie)} maken</button>`;break;}
