@@ -301,7 +301,7 @@
     d.querySelector('[data-x]').onclick=weg;d.addEventListener('click',e=>{if(e.target===d)weg();});
     d.querySelectorAll('[data-to]').forEach(b=>{const lab=b.textContent;b.onclick=async()=>{
       if(!b.classList.contains('sure')){d.querySelectorAll('.sure').forEach(x=>{x.classList.remove('sure');x.textContent=x.dataset.lab;});b.dataset.lab=lab;b.classList.add('sure');b.textContent=`Zeker? Tik nog eens (${lab})`;return;}
-      const ph=await Store.photos.bySurvey(s.id);norm(s);s.status=b.dataset.to;s.nFoto=ph.length;delete s.onvolledig;
+      const ph=await Store.photos.bySurvey(s.id);norm(s);s.status=b.dataset.to;s.nFoto=ph.length;delete s.onvolledig;if(s.status!=='klaar')delete s.klaarOp;
       await Store.surveys.put(s);weg();toast('Status: '+lab);klaar();};});
   }
   /* lang drukken (ca. 0,6 s) */

@@ -199,6 +199,7 @@ $('make').onclick=async()=>{
       if(k!=='toch')return;}
     S.onvolledig={op:new Date().toISOString(),mist:vo.mist.map(f=>f.l)};
   }else delete S.onvolledig;
+  if(Velden.statusOf(S)!=='klaar'||!S.klaarOp)S.klaarOp=new Date().toISOString(); // afgerond op (voor het opruimscherm)
   S.status='klaar';await Store.surveys.put(S);
   location.href='document.html?survey='+encodeURIComponent(S.id);
 };

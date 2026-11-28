@@ -64,7 +64,7 @@ async function show(id){
 $('sel').addEventListener('change',e=>{show(e.target.value);bindPdf();});
 function bindPdf(){const o=$('pdf'),n=o.cloneNode(true);o.replaceWith(n);n.textContent='Delen als PDF';PdfDoc.bindShare(n,$('sel').value,msg);}
 $('test').addEventListener('click',async()=>{const s=await makeTest();history.replaceState(null,'','?survey='+s.id);await fill();bindPdf();msg('Testschouw gemaakt.');});
-$('print').addEventListener('click',()=>window.print());
+$('print').addEventListener('click',()=>{if(cur&&window.PdfDoc)PdfDoc.noteer(cur.id,'geprint','document');window.print();});
 $('share').addEventListener('click',async()=>{
   if(!cur)return;const ph=await Store.photos.bySurvey(cur.id);if(!ph.length){msg('Geen foto\'s om te delen.');return;}
   $('share').disabled=true;msg('Pijlen in de foto\'s zetten…');
@@ -72,10 +72,10 @@ $('share').addEventListener('click',async()=>{
     const base=(cur.adres||'schouw').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,40)||'schouw';
     const files=[];for(let i=0;i<ph.length;i++){const b=ph[i].ann?await Legend.burnIn(ph[i].blob,ph[i].ann):ph[i].blob;files.push(new File([b],`${base}-foto-${i+1}.jpg`,{type:'image/jpeg'}));}
     if(navigator.canShare&&navigator.canShare({files})){
-      try{await navigator.share({files,title:cur.adres||'Schouw'});msg('');}catch(e){msg(e&&e.name==='AbortError'?'':'Delen lukte niet.');}
+      try{await navigator.share({files,title:cur.adres||'Schouw'});msg('');if(window.PdfDoc)PdfDoc.noteer(cur.id,'gedeeld','fotos');}catch(e){msg(e&&e.name==='AbortError'?'':'Delen lukte niet.');}
     }else{
       for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
-      msg(files.length+' foto\'s gedownload.');
+      msg(files.length+' foto\'s gedownload.');if(window.PdfDoc)PdfDoc.noteer(cur.id,'gedownload','fotos');
     }
   }catch(e){msg('Er ging iets mis: '+(e&&e.message||e));}
   $('share').disabled=false;

@@ -188,6 +188,12 @@
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
     return 'gedownload';
   }
+  /* bijhouden wanneer een schouw is geprint, gedeeld of gedownload (te zien in het opruimscherm van de beheerder).
+     uitvoer: [{actie:'geprint'|'gedeeld'|'gedownload', wat:'pdf'|'document'|'fotos', op:ISO-tijd, door:e-mail}] */
+  function wie(){try{const a=JSON.parse(localStorage.getItem('sisu.auth')||'null');if(a&&a.user&&a.user.email)return a.user.email;}catch(e){}
+    try{return localStorage.getItem('sisu.mail')||'';}catch(e){return '';}}
+  async function noteer(surveyId,actie,wat){try{const S=await Store.surveys.get(surveyId);if(!S)return;
+    const u=Array.isArray(S.uitvoer)?S.uitvoer:[];u.push({actie,wat,op:new Date().toISOString(),door:wie()});S.uitvoer=u.slice(-50);await Store.surveys.put(S);}catch(e){}}
   /* koppelt een knop: eerste tik maakt de PDF en deelt; lukt delen pas na een nieuwe tik, dan vraagt de knop daarom */
   function bindShare(btn,surveyId,onMsg){
     let file=null;const label=btn.textContent;
@@ -195,9 +201,10 @@
       if(btn.disabled)return;
       if(!file){btn.disabled=true;btn.textContent='PDF maken…';try{file=await prepare(surveyId);}catch(e){btn.disabled=false;btn.textContent=label;onMsg&&onMsg('PDF maken lukte niet: '+(e.message||e));return;}btn.disabled=false;}
       const r=await shareFile(file);
+      if(r==='gedeeld'||r==='gedownload')noteer(surveyId,r,'pdf');
       if(r==='opnieuw'){btn.textContent='Tik om te delen';return;}
       btn.textContent=label;if(r==='gedownload')onMsg&&onMsg('PDF gedownload');
     });
   }
-  window.PdfDoc={make,prepare,shareFile,bindShare,fileName};
+  window.PdfDoc={make,prepare,shareFile,bindShare,fileName,noteer};
 })();
