@@ -166,7 +166,7 @@
   function save(now){clearTimeout(svT);svP=true;const go=async()=>{svP=false;if(!st)return;const me=st;await Store.surveys.put(me.s);if(me.opts.onChange)me.opts.onChange(me.s);};if(now)return go();svT=setTimeout(go,350);}
   const kant=()=>st.moment==='vooraf'?'in':undefined;
   const secties=()=>Velden.secties(st.s,st.fotos,{moment:st.moment,kant:kant(),zonder:st.opts.zonder,zonderK:st.opts.zonderK});
-  const docTxt=()=>{const v=Velden.voortgang(st.s,st.fotos,'uit');return `<div class="gdoc"><span>Document ${v.klaar} van ${v.totaal} compleet</span><i><b style="width:${v.pct}%"></b></i></div>`;};
+  const docTxt=()=>{const v=Velden.voortgang(st.s,st.fotos,'uit');return `<div class="gdoc"><span>Gegevens ${v.klaar} van ${v.totaal} compleet</span><i><b style="width:${v.pct}%"></b></i></div>`;};
   function sub(x){const s=st.s;
     if(x.sc.id==='klant'&&Velden.zelfdeAan(s,'klant_zelfde'))return 'Adres zelfde als locatie';
     if(x.sc.id==='aanm'&&Velden.zelfdeAan(s,'aanm_zelfde'))return 'Contact zelfde als klant';
@@ -187,7 +187,7 @@
   const isOpen=(f,c)=>Velden.nodig(c,f,kant())&&!Velden.gevuld(st.s,f,st.fotos);
   /* alle open verplichte velden in volgorde (voor "Volgende open veld" en Enter) */
   const openVolgorde=()=>{const c=Velden.cfg();return secties().flatMap(x=>lijstVelden(x).filter(f=>isOpen(f,c)).map(f=>f.k));};
-  const voortgang=()=>{const v=Velden.voortgang(st.s,st.fotos,'uit');return `<div class="gpr" aria-label="Document ${v.klaar} van ${v.totaal} compleet"><i><b style="width:${v.pct}%"></b></i><span>${v.klaar} van ${v.totaal}</span></div>`;};
+  const voortgang=()=>{const v=Velden.voortgang(st.s,st.fotos,'uit');return `<div class="gpr" aria-label="Gegevens ${v.klaar} van ${v.totaal} compleet"><i><b style="width:${v.pct}%"></b></i><span>${v.klaar} van ${v.totaal}</span></div>`;};
   function lijst(){
     const R=st.root,c=Velden.cfg(),L=secties(),n=L.reduce((t,x)=>t+x.open.length,0),gb=R.querySelector('.gb'),y=gb?gb.scrollTop:0;
     st.urls.forEach(u=>URL.revokeObjectURL(u));st.urls=[];

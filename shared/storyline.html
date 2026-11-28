@@ -146,7 +146,7 @@ function render(){
   const c=Velden.cfg(),vo=Velden.voortgang(S,P,'uit'),nr=nummers(),T=S.tellers||{},on=Velden.onnet(S);
   const binnen=!on&&(c.binnen_fotos.in!=='nee'||c.binnen_fotos.uit!=='nee');
   $('top').innerHTML=`<div class="adr">${esc(S.adres||'Schouw')}</div>
-    <div class="prog"><span class="${vo.mist.length?'mis':'ok'}">Document ${vo.klaar} van ${vo.totaal} compleet</span><i><b style="width:${vo.pct}%"></b></i></div>
+    <div class="prog"><span class="${vo.mist.length?'mis':'ok'}">Gegevens ${vo.klaar} van ${vo.totaal} compleet</span><i><b style="width:${vo.pct}%"></b></i></div>
     ${vo.mist.length?`<button class="btn naar" id="naar">${UIT.replace('class="ui"','class="ui" style="background:var(--warn);color:#1a1400"')}Naar eerste ontbrekende (${vo.mist.length})</button>`:''}
     <p class="hint">Zo komt het in het document. Tik op een regel of foto om aan te passen.</p>`;
   volg=[];open=[];
