@@ -37,7 +37,8 @@ async function render(){
     <label for="nrol">Rol</label><select id="nrol"><option value="gebruiker">Medewerker</option><option value="beheerder_bedrijf">Bedrijfsbeheerder</option></select>
     <div class="rij"><button class="btn pri" id="ngo">Uitnodiging maken</button></div><div id="nres"></div><p class="melding" id="nm" hidden></p></div>
     <div class="blok"><h2>Collega's</h2><ul class="lijst" id="leden"><li><span class="w">Laden…</span></li></ul></div>
-    <div class="blok"><h2>Open uitnodigingen</h2><ul class="lijst" id="uitn"><li><span class="w">Laden…</span></li></ul></div>`:''}`;
+    <div class="blok"><h2>Open uitnodigingen</h2><ul class="lijst" id="uitn"><li><span class="w">Laden…</span></li></ul></div>
+    <div class="blok"><h2>Opruimen</h2><p>Schouwen en foto's van ${esc(b.naam)} definitief opruimen. Per schouw zie je wanneer hij is uitgevoerd, afgerond, geprint, gedeeld en gedownload.</p><div class="rij"><a class="btn" href="opruimen.html">Opruimen</a></div></div>`:''}`;
   $('uit').onclick=async()=>{const k=$('uit');k.disabled=true;k.textContent='Even bijwerken…';
     if(window.Sync&&Sync.aan){await Sync.nu().catch(()=>{});const i=Sync.info();
       if((i.wacht||i.fout)&&!confirm('Niet alles staat al online'+(i.wacht?` (${i.wacht} wijziging${i.wacht===1?'':'en'})`:'')+'. Als je nu uitlogt, gaat dat van dit toestel verloren. Toch uitloggen?')){k.disabled=false;k.textContent='Uitloggen';return;}
