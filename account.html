@@ -38,10 +38,10 @@
 <main class="page" id="main"><p class="note">Laden…</p></main>
 <script src="shared/thema.js"></script>
 <script src="shared/vendor/supabase/supabase.js"></script>
-<script src="shared/online.js?v=109"></script>
+<script src="shared/online.js?v=110"></script>
 <script src="shared/store.js"></script>
 <script src="shared/blobveilig.js"></script>
-<script src="shared/sync.js?v=109"></script>
+<script src="shared/sync.js?v=110"></script>
 <script>
 const $=id=>document.getElementById(id),main=$('main');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,16 +50,22 @@ const melding=(id,t,ok)=>{const e=$(id);if(e){e.textContent=t||'';e.className='m
 // uitnodiging uit de link onthouden (ook als je eerst nog moet inloggen)
 {const c=new URLSearchParams(location.search).get('uitnodiging');if(c){try{localStorage.setItem('sisu.uitnodiging',c.toUpperCase());}catch(e){}history.replaceState(null,'',location.pathname);}}
 const open=()=>{try{return localStorage.getItem('sisu.uitnodiging');}catch(e){return null;}};
+const vergeet=()=>{try{localStorage.removeItem('sisu.uitnodiging');}catch(e){}};
 
 async function render(){
   if(!window.Online||!Online.beschikbaar){main.innerHTML='<p class="note">Online werken is nu niet beschikbaar.</p>';return;}
   let p=null;try{p=await Online.profiel();}catch(e){let ok=false;try{ok=!!(localStorage.getItem('sisu.auth')&&localStorage.getItem('sisu.bedrijf'));}catch(x){}$('terug').hidden=!ok;main.innerHTML=`<div class="blok"><h2>Geen verbinding</h2><p>${esc(e.message)}</p><button class="btn" onclick="render()">Opnieuw</button></div>`;return;}
   $('terug').hidden=!(p&&p.actief);
   if(!p)return inlogScherm();
-  // openstaande uitnodiging meteen gebruiken
-  let ufout='';const oc=open();if(oc){try{await Online.accepteer(oc);p=await Online.profiel();}catch(e){try{localStorage.removeItem('sisu.uitnodiging');}catch(x){}ufout=e.message;}}
+  // openstaande uitnodiging: eerst tonen voor welk bedrijf en welke rol; pas na "Accepteren" gebruiken
+  let ufout='',uvraag=null;const oc=open();
+  if(oc){const info=await Online.uitnodigingInfo(oc).catch(()=>null);
+    if(info&&info.geldig)uvraag={code:oc,bedrijf:info.bedrijf,rol:info.rol};
+    else{vergeet();ufout='Deze uitnodiging is verlopen, al gebruikt of bestaat niet. Vraag zo nodig een nieuwe aan.';}}
   const b=p.bedrijven.find(x=>x.id===p.actief),magBeheren=p.beheerder||(b&&b.rol==='beheerder_bedrijf');
   main.innerHTML=`${ufout?`<div class="blok"><h2>Uitnodiging</h2><p class="melding fout">${esc(ufout)}</p></div>`:''}
+  ${uvraag?`<div class="blok"><h2>Uitnodiging</h2><p>Je bent uitgenodigd voor <b style="color:var(--ink)">${esc(uvraag.bedrijf)}</b> als <span class="label">${esc(ROL[uvraag.rol]||uvraag.rol)}</span>.</p>
+    <div class="rij"><button class="btn pri" id="uja">Accepteren</button><button class="btn" id="unee">Weigeren</button></div><p class="melding" id="uvm" hidden></p></div>`:''}
   <div class="blok"><h2>Ingelogd</h2><p>${esc(p.user.email)}${p.beheerder?' · <span class="label">Masterbeheerder</span>':''}</p>
     ${p.actief?'<div class="rij"><a class="btn pri" href="index.html">Naar de schouwen</a></div>':''}<div class="rij"><button class="btn klein" id="uit">Uitloggen</button></div></div>
   ${p.bedrijven.length?`<div class="blok"><h2>Bedrijf</h2>
@@ -81,6 +87,8 @@ async function render(){
       if((i.wacht||i.fout)&&!confirm('Niet alles staat al online'+(i.wacht?` (${i.wacht} wijziging${i.wacht===1?'':'en'})`:'')+'. Als je nu uitlogt, gaat dat van dit toestel verloren. Toch uitloggen?')){k.disabled=false;k.textContent='Uitloggen';return;}
       await Sync.wisLokaal();}
     await Online.uitloggen();render();};
+  if($('uja'))$('uja').onclick=async()=>{const k=$('uja');k.disabled=true;try{await Online.accepteer(uvraag.code);render();}catch(e){vergeet();melding('uvm',e.message);}};
+  if($('unee'))$('unee').onclick=()=>{vergeet();render();};
   if($('kies'))$('kies').onchange=()=>{Online.kiesBedrijf($('kies').value);render();};
   if($('ugo'))$('ugo').onclick=async()=>{const c=$('ucode').value.trim();if(!c)return melding('um','Vul de code in.');try{await Online.accepteer(c);render();}catch(e){melding('um',e.message);}};
   if($('wb'))$('wb').onclick=async()=>{try{const ok=await Online.wordBeheerder();if(ok)render();else melding('wbm','Er is al een masterbeheerder. Vraag om een uitnodiging.');}catch(e){melding('wbm',e.message);}};
