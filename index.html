@@ -2,7 +2,9 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script>/* zonder inlog en bedrijf: alleen het inlogscherm */try{if(!localStorage.getItem('sisu.auth')||!localStorage.getItem('sisu.bedrijf'))location.replace('account.html');}catch(e){}</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://service.pdok.nl; font-src 'self' data:; connect-src 'self' data: blob: https://erfteyqfclciboskjolv.supabase.co wss://erfteyqfclciboskjolv.supabase.co https://service.pdok.nl https://api.pdok.nl; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="shared/kader.js"></script>
+<script src="shared/inlogcheck.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="stylesheet" href="shared/base.css">
 <link rel="stylesheet" href="shared/thema.css">
-<script>try{if(localStorage.getItem('sisu.thema')==='donker')document.documentElement.dataset.thema='donker';const tg=localStorage.getItem('sisu.tekst');if(tg==='groot'||tg==='extra')document.documentElement.dataset.tekst=tg;}catch(e){}</script>
+<script src="shared/thema-vooraf.js"></script>
 
 </head>
 <body>
@@ -25,8 +27,8 @@
 <script src="shared/store.js"></script>
 <script src="shared/blobveilig.js"></script>
 <script src="shared/vendor/supabase/supabase.js"></script>
-<script src="shared/online.js?v=110"></script>
-<script src="shared/sync.js?v=110"></script>
+<script src="shared/online.js?v=111"></script>
+<script src="shared/sync.js?v=111"></script>
 <script src="shared/legend.js"></script>
 <script src="shared/camera.js"></script>
 <script src="shared/editor.js"></script>
@@ -37,37 +39,6 @@
 <script src="shared/docmodel.js"></script>
 <script src="shared/pdfdoc.js"></script>
 <script src="shared/survey-ui.js"></script>
-<script>
-/* Veeg & Klik: foto maken, route vegen, editor uit shared/editor.js */
-function newPhoto(survey,galerij){
-  Camera.take({galerij}).then(async r=>{
-    const rol=SurveyUI.neemRol(); // verplichte foto (aansluitpunt, invoer pand, beginpunt)
-    if(!r||!r.blob)return;
-    const p=await Store.photos.put({surveyId:survey.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:'veeg',status:'ok',sectie:Velden.onnet(SurveyUI.current()||survey)?'binnen':((SurveyUI.current()||survey).sectie||'buiten')});
-    if(rol)await Gegevens.zetRol(p,rol,await Store.photos.bySurvey(survey.id,true));
-    edit(survey,p.id);
-  }).catch(()=>{SurveyUI.neemRol();SurveyUI.toast('Foto maken lukte niet');});
-}
-function edit(survey,id){
-  Editor.openEditor(id,{
-    onClose:async()=>SurveyUI.show(await Store.surveys.get(survey.id)||survey), // vers lezen: de foto kan verwijderd zijn
-    onChange:()=>SurveyUI.recount(),
-    onNext:()=>{Editor.close();newPhoto(survey,false);},
-    onDoc:()=>{location.href='shared/storyline.html?survey='+encodeURIComponent(survey.id);}
-  }).catch(e=>SurveyUI.toast('Kon de foto niet openen: '+(e.message||e)));
-}
-SurveyUI.init({
-  variant:'veeg',naam:'Veeg & Klik',startTitel:'Zoofi',metersZelf:true,typeKiezen:true,fotoVakken:true,
-  startExtra:'<a class="slink" href="opties.html">Andere opties</a>',
-  onScreen:w=>{const $=id=>document.getElementById(id),st=w==="start",b=$("hb");b.hidden=st;$("hlogo").hidden=!st;$("hset").hidden=!st;$("hband").hidden=false;$("hbar").classList.toggle("start",st);b.lastChild.textContent=w==="fotos"?"Schouw":"Schouwen";b.onclick=()=>SurveyUI.terug();},
-  invoerUitleg:"Telt de app: IN-symbolen op geldige foto's.",
-  acties:(s,n)=>[{label:`Foto ${n+1} maken`,pri:1,fn:s=>newPhoto(s,false)},{label:'Foto uit galerij',fn:s=>newPhoto(s,true)}],
-  tellen:(s,ph)=>({invoeringen:ph.reduce((n,p)=>n+(((p.ann&&p.ann.syms)||[]).filter(x=>x.t==='dv').length),0)}),
-  openFoto:(s,id)=>edit(s,id)
-});
-/* nieuwe schouwen of foto's van collega's binnen: werklijst verversen als je erop staat en niets aan het typen bent */
-document.addEventListener('sisu-sync-nieuw',()=>{const adr=document.getElementById('adr');if(!SurveyUI.current()&&!(adr&&adr.value.trim())&&!document.querySelector('input:focus,textarea:focus'))SurveyUI.start();});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script>
+<script src="js/index.js"></script>
 </body>
 </html>
