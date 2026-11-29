@@ -1,5 +1,5 @@
 /* Zoofi online: schouwen en foto's synchroniseren met Supabase (gedeelde werklijst per bedrijf).
-   Werkt alleen als je bent ingelogd en een bedrijf hebt (Instellingen -> Account en bedrijf).
+   Werkt alleen als je bent ingelogd en een bedrijf hebt (Instellingen -> Account en beheer).
    - Een nieuwe schouw krijgt het actieve bedrijf mee (s.bedrijf). Oude schouwen zonder bedrijf blijven alleen op dit toestel.
    - De werklijst toont schouwen van het actieve bedrijf plus je eigen oude (lokale) schouwen.
    - Offline werken blijft gewoon: alles staat eerst lokaal (IndexedDB 'sisu'); zodra er verbinding is gaat het heen en weer.
@@ -136,6 +136,7 @@
         const nm=ls.get('sisu.bedrijf.naam',null);if(!nm||nm.id!==actief||handmatig){const r=await db.from('bedrijven').select('naam').eq('id',actief).maybeSingle();if(r.data){info.naam=r.data.naam;ls.set('sisu.bedrijf.naam',{id:actief,naam:r.data.naam});}}else info.naam=nm.naam;
         await duw(lijst);
         const n=(await haal('schouwen'))+(await haal('fotos'));
+        if(window.BedrijfInst)await BedrijfInst.haal().catch(()=>{}); // In- en output en PAF-instellingen van het bedrijf
         zet({bezig:false,fout:'',wacht:0,laatst:Date.now()});
         if(n)document.dispatchEvent(new CustomEvent('sisu-sync-nieuw',{detail:{aantal:n}}));
       }catch(e){console.warn('sync',e);zet({bezig:false,fout:offline(e)?'offline':(e.message||String(e))});}

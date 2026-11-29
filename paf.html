@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://service.pdok.nl; font-src 'self' data:; connect-src 'self' data: blob: https://erfteyqfclciboskjolv.supabase.co wss://erfteyqfclciboskjolv.supabase.co https://service.pdok.nl https://api.pdok.nl; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="shared/kader.js"></script>
+<script src="shared/inlogcheck.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -63,10 +64,14 @@
     <p class="uitleg" id="restU" hidden>Items die aan geen veld gekoppeld zijn. Aan: bewaren als info (zichtbaar bij Gegevens). Uit: niet importeren.</p>
     <div id="rest" hidden></div></section>
   <div class="foot"><button class="btn" id="reset">Standaard herstellen</button><a class="btn pri" href="instellingen.html">Klaar</a></div>
+  <p class="res" id="opsl" role="status"></p>
 </main>
 <script src="shared/versie.js"></script>
 <script src="shared/velden.js"></script>
 <script src="shared/paf.js"></script>
+<script src="shared/vendor/supabase/supabase.js"></script>
+<script src="shared/online.js?v=118"></script>
+<script src="shared/bedrijfinst.js?v=118"></script>
 <script src="js/paf.js"></script>
 <script src="shared/thema.js"></script>
 </body>

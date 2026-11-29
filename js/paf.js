@@ -1,5 +1,11 @@
 /* Script van paf.html (apart bestand vanwege de Content Security Policy). */
 /* omgekeerd: per veld van de schouw kiezen welk PAF-item het invult (de koppeling wordt per PAF-item bewaard) */
+/* PAF-instellingen alleen voor de bedrijfsbeheerder en de masterbeheerder (rol in 'sisu.rol', bijgewerkt bij openen van de app).
+   PAF inlezen bij een schouw kan iedereen. */
+const pafMaster=(()=>{try{const r=localStorage.getItem('sisu.rol');return r==='beheerder'||r==='beheerder_bedrijf';}catch(e){return false;}})();
+if(!pafMaster){document.querySelector('main').innerHTML='<div class="uitleg"><h2>Geen toegang</h2><p>De PAF-instellingen kan alleen een bedrijfsbeheerder of de masterbeheerder aanpassen. Een PAF inlezen bij een schouw kan iedereen.</p></div><a class="btn" href="instellingen.html">Terug naar instellingen</a>';}
+else{
+const opslaan=()=>{if(window.BedrijfInst)BedrijfInst.plan((x,f)=>meld(x,f));};
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SAMEN={'@adres_klant':{naam:'Adres klant',sub:'Straat, postcode en plaats in één keer',na:'klant_adres'},'@adres_loc':{naam:'Adres locatie',sub:'Straat, postcode en plaats in één keer',na:'loc_adres'}};
 const vbNaam=i=>`${i.groep} › ${i.sectie} › ${i.label}`;
@@ -44,15 +50,19 @@ function render(){
       <button class="sw" role="switch" aria-checked="${aan}" aria-label="${esc(i.label)} bewaren als info" data-info="${esc(i.key)}"><i></i></button></div>${i.vb?`<div class="vb">Laatst: ${esc(i.vb)}</div>`:''}</div>`;}).join('');
   document.querySelectorAll('select[data-doel]').forEach(x=>x.onchange=()=>{const d=x.dataset.doel;
     Paf.bekend().filter(i=>Paf.koppeling(i.key)===d).forEach(i=>Paf.zetKoppeling(i.key,'info')); // het vorige item voor dit veld wordt weer info
-    if(x.value)Paf.zetKoppeling(x.value,d);render();});
+    if(x.value)Paf.zetKoppeling(x.value,d);render();opslaan();});
   document.querySelectorAll('[data-gebruik]').forEach(b=>b.onclick=e=>{e.preventDefault();const d=b.dataset.doel2;
-    Paf.bekend().filter(i=>Paf.koppeling(i.key)===d).forEach(i=>Paf.zetKoppeling(i.key,'info'));Paf.zetKoppeling(b.dataset.gebruik,d);render();});
-  document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const k=b.dataset.info;Paf.zetKoppeling(k,Paf.koppeling(k)==='nee'?'info':'nee');render();});
+    Paf.bekend().filter(i=>Paf.koppeling(i.key)===d).forEach(i=>Paf.zetKoppeling(i.key,'info'));Paf.zetKoppeling(b.dataset.gebruik,d);render();opslaan();});
+  document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const k=b.dataset.info;Paf.zetKoppeling(k,Paf.koppeling(k)==='nee'?'info':'nee');render();opslaan();});
 }
 $('restK').onclick=()=>{const o=$('rest').hidden;$('rest').hidden=!o;$('restU').hidden=!o;$('restK').setAttribute('aria-expanded',o);};
 $('lees').onclick=()=>Paf.kies().then(async f=>{$('res').textContent='PAF lezen…';
-  try{const r=await Paf.lees(f);$('res').textContent=`${r.items.length} items gevonden in ${f.name} (${r.items.filter(i=>i.waarde).length} met een waarde).`;render();}
+  try{const r=await Paf.lees(f);$('res').textContent=`${r.items.length} items gevonden in ${f.name} (${r.items.filter(i=>i.waarde).length} met een waarde).`;render();opslaan();}
   catch(e){$('res').textContent='Deze pdf kon niet gelezen worden.';}}).catch(()=>{});
 let zeker=false;$('reset').onclick=()=>{if(!zeker){zeker=true;$('reset').textContent='Zeker? Tik nog eens';setTimeout(()=>{zeker=false;$('reset').textContent='Standaard herstellen';},3000);return;}
-  Paf.resetKoppelingen();zeker=false;$('reset').textContent='Standaard herstellen';render();};
-render();
+  Paf.resetKoppelingen();zeker=false;$('reset').textContent='Standaard herstellen';render();opslaan();};
+const meld=(x,fout)=>{const m=$('opsl');if(m){m.textContent=x;m.style.fontWeight=fout?'700':'';}};
+$('res').textContent='Bijwerken…';
+BedrijfInst.haal().then(ok=>{$('res').textContent='';render();meld(ok?'Deze instellingen gelden voor het hele bedrijf.':'Geen verbinding: je ziet de instellingen van dit toestel.',!ok);})
+  .catch(()=>{$('res').textContent='';render();meld('Geen verbinding: je ziet de instellingen van dit toestel.',true);});
+}
