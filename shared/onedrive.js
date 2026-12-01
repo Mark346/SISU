@@ -1,7 +1,8 @@
 /* Zoofi – OneDrive / SharePoint per bedrijf (Edge Functions 'onedrive' en 'onedrive-terug', supabase/07-onedrive.sql).
-   - Een bedrijfsbeheerder koppelt één keer een Microsoft-account en kiest drie mappen: foto's, documenten en PAF's.
-   - Elke foto gaat op volle grootte (zonder pijlen) naar <fotomap>/<schouw>/; de app zelf bewaart alleen de verkleinde versie.
-   - Bij "Document maken" gaat de PDF naar de documentenmap.
+   - Een bedrijfsbeheerder koppelt één keer een Microsoft-account en kiest twee mappen: documenten en foto's, en PAF's.
+   - Per schouw komt er een map <projectnummer - straat - plaats> in de map voor documenten en foto's:
+     de PDF bij "Document maken" komt daar direct in, de foto's (volle grootte, zonder pijlen) in de submap Foto's.
+     Foto's heten <projectnummer - straat - plaats> - Buiten <datum tijd>.jpg; de app zelf bewaart alleen de verkleinde versie.
    - Bij een nieuwe schouw kun je een PAF kiezen uit de PAF-map.
    Zonder verbinding wachten foto's en documenten in de opslag 'sisu-onedrive' op dit toestel; de synchronisatieronde
    (shared/sync.js) zet ze er later alsnog neer. De status van de koppeling staat in 'sisu.onedrive'.
@@ -11,7 +12,9 @@
   const ls={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}}};
   const actief=()=>ls.get('sisu.bedrijf');
   const info=()=>{try{const o=JSON.parse(ls.get('sisu.onedrive')||'null');return o&&o.bedrijf===actief()?o:null;}catch(e){return null;}};
-  const aan=soort=>{const o=info();return !!(o&&o.gekoppeld&&o.mappen&&o.mappen[soort]);};
+  // foto's en documenten gaan samen naar de map 'schouwen' (oude status kan nog fotos/documenten hebben)
+  const aan=soort=>{const o=info(),m=o&&o.gekoppeld&&o.mappen;if(!m)return false;
+    return soort==='paf'?!!m.paf:!!(m.schouwen||m.fotos||m.documenten);};
   const online=()=>window.Online&&Online.beschikbaar;
 
   /* ---------- Edge Function aanroepen ---------- */
@@ -38,7 +41,7 @@
     await tx('readwrite',s=>s.put({...rest,id:nieuwId(),bin:buf,type:blob.type||'application/octet-stream',gemaakt:Date.now(),pogingen:0}));}
 
   /* mapnaam per schouw: projectnummer - straat - plaats; vast na de eerste foto (s.odMap) */
-  const schoon=s=>String(s||'').replace(/[\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
+  const schoon=s=>String(s||'').replace(/[\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim().slice(0,190);
   function naamVan(s){const w=k=>{const v=window.Velden?Velden.waarde(s,k):'';return v&&v!=='nvt'?String(v).trim():'';};
     let straat=w('loc_adres'),plaats=w('loc_plaats');
     if((!straat||!plaats)&&s.adres){const d=String(s.adres).split(',');if(!straat)straat=(d[0]||'').trim();if(!plaats)plaats=(d.slice(1).join(',')||'').trim();}
@@ -55,13 +58,14 @@
   async function bewaarOrigineel(file,o){
     try{const s=o&&o.survey;if(!file||!s||!aan('fotos')||s.bedrijf!==actief())return false;
       const kant=o.foto&&o.foto.sectie==='binnen'?'Binnen':o.foto&&o.foto.sectie==='buiten'?'Buiten':'';
-      const naam=schoon([o.label||kant||'Foto',stempel(new Date())].filter(Boolean).join(' '))+'.'+ext(file.type||'');
-      await zet({bedrijf:s.bedrijf,soort:'fotos',map:await mapVan(s),naam,blob:file});plan();return true;}
+      const map=await mapVan(s); // naam van de foto: zelfde als de map (projectnummer - straat - plaats) + kant/onderdeel + tijd
+      const naam=schoon(map+' - '+[o.label||kant||'Foto',stempel(new Date())].filter(Boolean).join(' '))+'.'+ext(file.type||'');
+      await zet({bedrijf:s.bedrijf,soort:'fotos',map,naam,blob:file});plan();return true;}
     catch(e){console.warn('OneDrive: foto klaarzetten',e);return false;}}
   /* PDF van het definitieve document klaarzetten */
   async function bewaarDocument(s,blob,naam){
     try{if(!blob||!s||!aan('documenten')||s.bedrijf!==actief())return false;
-      await zet({bedrijf:s.bedrijf,soort:'documenten',map:'',naam:schoon(String(naam||'Site survey.pdf').replace(/\.pdf$/i,''))+'.pdf',blob});plan();return true;}
+      await zet({bedrijf:s.bedrijf,soort:'documenten',map:await mapVan(s),naam:schoon(String(naam||'Site survey.pdf').replace(/\.pdf$/i,''))+'.pdf',blob});plan();return true;}
     catch(e){console.warn('OneDrive: document klaarzetten',e);return false;}}
 
   /* versturen: één voor één, oudste eerst; stopt bij geen verbinding */
@@ -152,8 +156,8 @@
     });}
 
   /* ---------- beheerblok in Account en beheer ---------- */
-  const SOORT={fotos:["Foto's",'Elke foto op volle grootte, zonder pijlen, in een map per schouw'],documenten:['Documenten','De PDF bij "Document maken"'],paf:["PAF's",'Hieruit kies je een PAF bij een nieuwe schouw']};
-  const UITSLAG={ok:['OneDrive is gekoppeld. Kies nu de mappen.',1],geweigerd:['Koppelen afgebroken: er is geen toestemming gegeven.',0],verlopen:['Koppelen duurde te lang. Probeer het opnieuw.',0],fout:['Koppelen is niet gelukt. Probeer het opnieuw.',0]};
+  const SOORT={schouwen:["Documenten en foto's","Per schouw een map met de PDF, en een submap Foto's met alle foto's op volle grootte (zonder pijlen)"],paf:["PAF's",'Hieruit kies je een PAF bij een nieuwe schouw']};
+  const UITSLAG={ok:['OneDrive is gekoppeld. Kies nu de twee mappen.',1],geweigerd:['Koppelen afgebroken: er is geen toestemming gegeven.',0],verlopen:['Koppelen duurde te lang. Probeer het opnieuw.',0],fout:['Koppelen is niet gelukt. Probeer het opnieuw.',0]};
   async function beheer(el){
     if(!el)return;
     const q=new URLSearchParams(location.search).get('onedrive');
@@ -162,11 +166,11 @@
     el.innerHTML='<h2>OneDrive of SharePoint</h2><p>Laden…</p>';
     let st;try{st=await status();}catch(e){el.innerHTML=`<h2>OneDrive of SharePoint</h2><p class="melding fout">${esc(e.message)}</p>`;return;}
     if(!st.gekoppeld){
-      el.innerHTML=`<h2>OneDrive of SharePoint</h2><p>Koppel een Microsoft-account (persoonlijk of zakelijk). Daarna kies je waar foto's op volle grootte, documenten en PAF's staan. Dit geldt voor het hele bedrijf.</p>
+      el.innerHTML=`<h2>OneDrive of SharePoint</h2><p>Koppel een Microsoft-account (persoonlijk of zakelijk). Daarna kies je waar de documenten en foto's (volle grootte) komen en waar de PAF's staan. Dit geldt voor het hele bedrijf.</p>
         <div class="rij"><button class="btn pri" id="odkop">Koppel OneDrive of SharePoint</button></div><p class="melding" id="odmeld" hidden></p>`;
     }else{
       el.innerHTML=`<h2>OneDrive of SharePoint</h2><p>Gekoppeld met <b style="color:var(--ink)">${esc(st.account||'Microsoft-account')}</b>.</p>
-        <ul class="lijst">${Object.entries(SOORT).map(([k,[n,uitleg]])=>{const m=st.mappen[k];
+        <ul class="lijst">${Object.entries(SOORT).map(([k,[n,uitleg]])=>{const m=k==='schouwen'?(st.mappen.schouwen||st.mappen.fotos||st.mappen.documenten):st.mappen[k];
           return `<li><span class="w"><b style="color:var(--ink)">${esc(n)}</b><br><small>${m?esc(m.pad||'(gekozen)'):'Nog geen map gekozen'}</small><br><small>${esc(uitleg)}</small></span><button class="btn klein" data-od="${k}">${m?'Wijzig':'Kies map'}</button></li>`;}).join('')}</ul>
         <div class="rij"><button class="btn klein" id="odkop">Opnieuw koppelen</button><button class="btn klein" id="odont">Ontkoppelen</button></div><p class="melding" id="odmeld" hidden></p>`;
     }

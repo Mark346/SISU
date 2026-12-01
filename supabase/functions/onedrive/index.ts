@@ -4,16 +4,17 @@
 // SUPABASE_URL, SUPABASE_ANON_KEY en SUPABASE_SERVICE_ROLE_KEY zet Supabase zelf; de service role blijft hier op de server.
 //
 // Acties (POST, JSON {actie, bedrijf, ...}; de app roept dit aan met de sessie van de ingelogde gebruiker):
-//   status                 iedereen van het bedrijf: {gekoppeld, account, mappen:{fotos,documenten,paf: {pad}|null}}
+//   status                 iedereen van het bedrijf: {gekoppeld, account, mappen:{schouwen,paf: {pad}|null}}
 //   start                  beheerder: {url} om bij Microsoft in te loggen (koppelen)
 //   mappen {driveId,itemId} beheerder: submappen tonen (zonder driveId: beginpunten)
 //   maakMap {driveId,itemId,naam} beheerder: nieuwe map
-//   kies {soort,driveId,itemId,pad} beheerder: map vastleggen (soort: fotos | documenten | paf)
+//   kies {soort,driveId,itemId,pad} beheerder: map vastleggen (soort: schouwen = documenten en foto's | paf)
 //   ontkoppel              beheerder
 //   pafLijst               iedereen: pdf's in de PAF-map
 //   pafHaal {itemId}       iedereen: één pdf uit de PAF-map (bytes)
 // Upload (POST met de foto/pdf als body; kop x-actie: upload, x-bedrijf, x-soort fotos|documenten, x-map, x-naam):
-//   iedereen van het bedrijf; zet het bestand in <gekozen map>/<x-map>/<x-naam>.
+//   iedereen van het bedrijf. Per schouw een map in de schouwenmap:
+//   documenten -> <schouwenmap>/<x-map>/<x-naam>,  foto's -> <schouwenmap>/<x-map>/Foto's/<x-naam>.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // nieuwe sleutels (sb_secret_/sb_publishable_) als die er zijn, anders de oude (legacy) sleutels
@@ -27,7 +28,9 @@ const SCOPE = 'offline_access User.Read Files.ReadWrite.All Sites.ReadWrite.All'
 const REDIRECT = SB_URL + '/functions/v1/onedrive-terug';
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const TOEGESTAAN = ['https://zoofi.nl', 'https://www.zoofi.nl', 'https://mark346.github.io', 'http://localhost:8765'];
-const SOORTEN = ['fotos', 'documenten', 'paf'];
+const SOORTEN = ['schouwen', 'paf'];
+// map voor documenten en foto's (oude koppelingen hadden nog aparte mappen 'fotos' en 'documenten')
+const schouwenMap = (m: Record<string, any> | undefined) => m?.schouwen || m?.documenten || m?.fotos || null;
 
 const admin = createClient(SB_URL, SB_SERVICE, { auth: { persistSession: false } });
 
@@ -86,9 +89,9 @@ async function graph(tok: string, pad: string, init: RequestInit = {}) {
   }
   return r;
 }
-const enc = (s: string) => encodeURIComponent(s);
+const enc = (s: string) => encodeURIComponent(s).replace(/'/g, '%27');
 const id = (s: unknown) => { const v = String(s || ''); if (!/^[A-Za-z0-9!._\-]+$/.test(v)) throw new Fout(400, 'Ongeldige map.'); return v; };
-const naamOk = (s: unknown) => String(s || '').replace(/[\\/:*?"<>|#%\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 120);
+const naamOk = (s: unknown) => String(s || '').replace(/[\\/:*?"<>|#%\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 200);
 
 /* map onder een ouder vinden of maken (nooit een bestaande map vervangen) */
 async function submap(tok: string, driveId: string, ouder: string, naam: string): Promise<string> {
@@ -109,17 +112,16 @@ async function upload(req: Request) {
   const soort = req.headers.get('x-soort') || '';
   if (soort !== 'fotos' && soort !== 'documenten') throw new Fout(400, 'Onbekende soort.');
   const k = await koppeling(bedrijf);
-  const doel = k?.mappen?.[soort];
-  if (!doel) throw new Fout(409, 'Er is nog geen map gekozen voor ' + (soort === 'fotos' ? "foto's" : 'documenten') + '.');
-  // foto's: altijd in een submap per schouw; documenten: zonder x-map direct in de gekozen map
-  let mapNaam = naamOk(decodeURIComponent(req.headers.get('x-map') || ''));
-  if (!mapNaam && soort === 'fotos') mapNaam = 'Schouw';
+  const doel = schouwenMap(k?.mappen);
+  if (!doel) throw new Fout(409, "Er is nog geen map gekozen voor documenten en foto's.");
+  const mapNaam = naamOk(decodeURIComponent(req.headers.get('x-map') || '')) || 'Schouw';
   const naam = naamOk(decodeURIComponent(req.headers.get('x-naam') || '')) || ('bestand-' + Date.now());
   const data = new Uint8Array(await req.arrayBuffer());
   if (!data.length) throw new Fout(400, 'Leeg bestand.');
   if (data.length > 60 * 1024 * 1024) throw new Fout(413, 'Bestand te groot.');
   const tok = await token(bedrijf);
-  const driveId = id(doel.driveId), map = mapNaam ? await submap(tok, driveId, id(doel.itemId), mapNaam) : id(doel.itemId);
+  const driveId = id(doel.driveId), schouw = await submap(tok, driveId, id(doel.itemId), mapNaam);
+  const map = soort === 'fotos' ? await submap(tok, driveId, schouw, "Foto's") : schouw;
   const type = req.headers.get('content-type') || 'application/octet-stream';
   let item;
   if (data.length <= 4 * 1024 * 1024) {
@@ -151,7 +153,7 @@ async function actie(req: Request, b: Record<string, unknown>) {
       const k = await koppeling(bedrijf);
       const m = (k?.mappen || {}) as Record<string, { pad?: string }>;
       return { gekoppeld: !!k, account: k?.account || null,
-        mappen: Object.fromEntries(SOORTEN.map(s => [s, m[s] ? { pad: m[s].pad || '' } : null])) };
+        mappen: { schouwen: schouwenMap(m) ? { pad: (schouwenMap(m) as { pad?: string }).pad || '' } : null, paf: m.paf ? { pad: m.paf.pad || '' } : null } };
     }
     case 'start': {
       if (!MS_ID || !MS_SECRET) throw new Fout(500, 'MS_CLIENT_ID of MS_CLIENT_SECRET ontbreekt in de Secrets van Supabase.');
@@ -205,7 +207,8 @@ async function actie(req: Request, b: Record<string, unknown>) {
       if (!k) throw new Fout(409, 'Er is nog geen OneDrive gekoppeld.');
       const tok = await token(bedrijf); // controleren dat de map echt bestaat
       await graph(tok, `/drives/${id(b.driveId)}/items/${id(b.itemId)}?$select=id,folder`);
-      const mappen = { ...(k.mappen || {}), [soort]: { driveId: String(b.driveId), itemId: String(b.itemId), pad: String(b.pad || '').slice(0, 300) } };
+      const mappen: Record<string, unknown> = { ...(k.mappen || {}), [soort]: { driveId: String(b.driveId), itemId: String(b.itemId), pad: String(b.pad || '').slice(0, 300) } };
+      if (soort === 'schouwen') { delete mappen.fotos; delete mappen.documenten; } // oude losse mappen opruimen
       await admin.from('onedrive_koppeling').update({ mappen, bijgewerkt: new Date().toISOString() }).eq('bedrijf_id', bedrijf);
       return { ok: true };
     }
