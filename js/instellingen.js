@@ -12,4 +12,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 /* Opruimen (definitief verwijderen) alleen tonen voor de bedrijfsbeheerder en de masterbeheerder; de database controleert het ook */
 try{const r=localStorage.getItem('sisu.rol');if(r==='beheerder'||r==='beheerder_bedrijf')document.getElementById('opruimLink').hidden=false;
   /* PAF-instellingen alleen voor de bedrijfsbeheerder en de masterbeheerder */
-  if(r==='beheerder'||r==='beheerder_bedrijf'){document.getElementById('pafLink').hidden=false;document.getElementById('ioLink').hidden=false;}}catch(e){}
+  if(r==='beheerder'||r==='beheerder_bedrijf'){document.getElementById('pafLink').hidden=false;document.getElementById('ioLink').hidden=false;}
+  if(r==='beheerder')document.getElementById('feedbackLink').hidden=false; /* feedback lezen: alleen de masterbeheerder */
+}catch(e){}
