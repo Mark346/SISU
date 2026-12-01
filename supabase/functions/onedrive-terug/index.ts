@@ -6,7 +6,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
-const SB_SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+// nieuwe sleutels (sb_secret_/sb_publishable_) als die er zijn, anders de oude (legacy) sleutels
+const sleutel = (nieuw: string, oud: string) => { try { const v = JSON.parse(Deno.env.get(nieuw) || '{}'); if (v && v.default) return v.default as string; } catch { /* geen JSON */ } return Deno.env.get(oud) || ''; };
+const SB_SERVICE = sleutel('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
 const MS_ID = Deno.env.get('MS_CLIENT_ID') || '';
 const MS_SECRET = Deno.env.get('MS_CLIENT_SECRET') || '';
 const APP = (Deno.env.get('ZOOFI_URL') || 'https://zoofi.nl/').replace(/\/?$/, '/') + 'account.html';

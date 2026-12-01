@@ -16,9 +16,11 @@
 //   iedereen van het bedrijf; zet het bestand in <gekozen map>/<x-map>/<x-naam>.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+// nieuwe sleutels (sb_secret_/sb_publishable_) als die er zijn, anders de oude (legacy) sleutels
+const sleutel = (nieuw: string, oud: string) => { try { const v = JSON.parse(Deno.env.get(nieuw) || '{}'); if (v && v.default) return v.default as string; } catch { /* geen JSON */ } return Deno.env.get(oud) || ''; };
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
-const SB_ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
-const SB_SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const SB_ANON = sleutel('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
+const SB_SERVICE = sleutel('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
 const MS_ID = Deno.env.get('MS_CLIENT_ID') || '';
 const MS_SECRET = Deno.env.get('MS_CLIENT_SECRET') || '';
 const SCOPE = 'offline_access User.Read Files.ReadWrite.All Sites.ReadWrite.All';
@@ -56,7 +58,8 @@ async function gebruiker(req: Request, bedrijf: string, beheer: boolean) {
 
 /* ---------- Microsoft-sleutel van het bedrijf (ververst zo nodig) ---------- */
 async function koppeling(bedrijf: string) {
-  const { data } = await admin.from('onedrive_koppeling').select('*').eq('bedrijf_id', bedrijf).maybeSingle();
+  const { data, error } = await admin.from('onedrive_koppeling').select('*').eq('bedrijf_id', bedrijf).maybeSingle();
+  if (error) { console.error('koppeling lezen', error); throw new Fout(500, 'Database: ' + error.message); }
   return data;
 }
 async function token(bedrijf: string): Promise<string> {
@@ -156,7 +159,7 @@ async function actie(req: Request, b: Record<string, unknown>) {
       const state = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '');
       await admin.from('onedrive_state').delete().lt('gemaakt', new Date(Date.now() - 3600000).toISOString());
       const { error } = await admin.from('onedrive_state').insert({ state, bedrijf_id: bedrijf, user_id: u.id });
-      if (error) throw new Fout(500, 'Kon het koppelen niet starten.');
+      if (error) { console.error('state opslaan', error); throw new Fout(500, 'Kon het koppelen niet starten (database: ' + error.message + ').'); }
       const q = new URLSearchParams({ client_id: MS_ID, response_type: 'code', redirect_uri: REDIRECT, response_mode: 'query', scope: SCOPE, state, prompt: 'select_account' });
       return { url: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?' + q };
     }
