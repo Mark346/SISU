@@ -16,7 +16,8 @@
   async function take(opts={}){
     const f=await pickFile(opts.galerij?false:true);
     if(!f)return null;
-    return window.Store?Store.shrink(f):{blob:f};
+    // orig: het bestand zoals het van de camera komt (volle grootte), voor OneDrive (shared/onedrive.js)
+    const r=window.Store?await Store.shrink(f):{blob:f};if(r)r.orig=f;return r;
   }
   let stream=null;
   /* Live camerabeeld in een <video>. Geeft de stream terug; stop() zet hem weer uit. */

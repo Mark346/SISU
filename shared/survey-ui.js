@@ -266,7 +266,7 @@
       // eerst wat je vooraf moet weten (alleen als daar iets verplicht is)
       const i=Velden.voortgang(x,[],'in');if(i.mist.length)Gegevens.open(x,{filter:'todo',moment:'vooraf',onClose:()=>show(x)});};
     // nieuwe schouw vanuit een PAF: adres, klant, type aansluiting enz. komen uit de pdf
-    if($('gopaf'))$('gopaf').onclick=()=>Paf.kies().then(async f=>{toast('PAF lezen…');let r;
+    if($('gopaf'))$('gopaf').onclick=()=>(window.OneDrive&&OneDrive.aan('paf')?OneDrive.kiesPaf():Paf.kies()).then(async f=>{if(!f)return;toast('PAF lezen…');let r;
       try{r=await Paf.lees(f);}catch(e){toast('Deze pdf kon niet gelezen worden');return;}
       const x={variant:cfg.variant,status:'uitwerking',velden:{}};const res=Paf.toepassen(x,r.items,{bestand:f.name});
       if(!x.velden.type_aansluiting&&typ)x.velden.type_aansluiting=typ;

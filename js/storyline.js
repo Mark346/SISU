@@ -197,7 +197,8 @@ $('make').onclick=async()=>{
     S.onvolledig={op:new Date().toISOString(),mist:vo.mist.map(f=>f.l)};
   }else delete S.onvolledig;
   if(Velden.statusOf(S)!=='klaar'||!S.klaarOp)S.klaarOp=new Date().toISOString(); // afgerond op (voor het opruimscherm)
-  S.status='klaar';await Store.surveys.put(S);
+  S.status='klaar';S.docVersie=Date.now(); // document.html zet deze versie als PDF in OneDrive (als gekoppeld)
+  await Store.surveys.put(S);
   location.href='document.html?survey='+encodeURIComponent(S.id);
 };
 load().catch(e=>msg('Kon de opslag niet openen: '+(e.message||e)));

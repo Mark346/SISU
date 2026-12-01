@@ -38,6 +38,7 @@ async function render(){
     <div class="rij"><button class="btn pri" id="ngo">Uitnodiging maken</button></div><div id="nres"></div><p class="melding" id="nm" hidden></p></div>
     <div class="blok"><h2>Collega's</h2><ul class="lijst" id="leden"><li><span class="w">Laden…</span></li></ul></div>
     <div class="blok"><h2>Open uitnodigingen</h2><ul class="lijst" id="uitn"><li><span class="w">Laden…</span></li></ul></div>
+    <div class="blok" id="odblok"></div>
     <div class="blok"><h2>Opruimen</h2><p>Schouwen en foto's van ${esc(b.naam)} definitief opruimen. Per schouw zie je wanneer hij is uitgevoerd, afgerond, geprint, gedeeld en gedownload.</p><div class="rij"><a class="btn" href="opruimen.html">Opruimen</a></div></div>`:''}`;
   $('uit').onclick=async()=>{const k=$('uit');k.disabled=true;k.textContent='Even bijwerken…';
     if(window.Sync&&Sync.aan){await Sync.nu().catch(()=>{});const i=Sync.info();
@@ -52,6 +53,7 @@ async function render(){
   if($('wbvak'))Promise.resolve(Online.db.rpc('er_is_masterbeheerder')).then(r=>{if(!r||r.error||r.data!==true)$('wbvak').hidden=false;}).catch(()=>{$('wbvak').hidden=false;});
   if($('wb'))$('wb').onclick=async()=>{try{const ok=await Online.wordBeheerder();if(ok)render();else melding('wbm','Er is al een masterbeheerder. Vraag om een uitnodiging.');}catch(e){melding('wbm',e.message);}};
   if($('bgo'))$('bgo').onclick=async()=>{const n=$('bnaam').value.trim();if(!n)return melding('bm','Vul een naam in.');try{const x=await Online.maakBedrijf(n);Online.kiesBedrijf(x.id);render();}catch(e){melding('bm',e.message);}};
+  if(b&&magBeheren&&window.OneDrive)OneDrive.beheer($('odblok'));
   if(b&&magBeheren){
     $('ngo').onclick=async()=>{const rol=$('nrol').value;try{const u=await Online.maakUitnodiging(b.id,rol);
       const tekst=`Je bent uitgenodigd voor Zoofi (${b.naam}) als ${ROL[rol].toLowerCase()}. Open deze link en maak een account (of log in): ${u.link}  (code: ${u.code})`;

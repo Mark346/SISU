@@ -3,6 +3,12 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=t=>{$('msg').textContent=t||'';};
 let cur=null,urls=[];
+/* na "Document maken": de PDF één keer per versie in de documentenmap van OneDrive zetten (shared/onedrive.js) */
+async function naarOneDrive(s){
+  try{if(!window.OneDrive||!window.PdfDoc||!s||s.status!=='klaar'||!s.docVersie||s.odDoc===s.docVersie||!OneDrive.aan('documenten'))return;
+    const blob=await PdfDoc.make(s.id);
+    if(await OneDrive.bewaarDocument(s,blob,PdfDoc.fileName(s))){const v=await Store.surveys.get(s.id);if(v){v.odDoc=s.docVersie;await Store.surveys.put(v);}}}
+  catch(e){console.warn('OneDrive: document',e);}}
 
 /* ---- testschouw met twee voorbeeldfoto's ---- */
 function fakePhoto(W,H){
@@ -42,6 +48,7 @@ async function fill(){
 async function show(id){
   urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
   const m=await DocModel.bouw(id);cur=m.S;
+  naarOneDrive(cur);
   const ont=DocModel.ontbreekt(m),st=Velden.statusMeta(Velden.statusOf(cur));
   const U=b=>{const u=URL.createObjectURL(b);urls.push(u);return u;};
   let nr=0;

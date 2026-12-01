@@ -137,6 +137,7 @@
         await duw(lijst);
         const n=(await haal('schouwen'))+(await haal('fotos'));
         if(window.BedrijfInst)await BedrijfInst.haal().catch(()=>{}); // In- en output en PAF-instellingen van het bedrijf
+        if(window.OneDrive)await OneDrive.verwerk().catch(()=>{}); // foto's op volle grootte en documenten naar OneDrive
         zet({bezig:false,fout:'',wacht:0,laatst:Date.now()});
         if(n)document.dispatchEvent(new CustomEvent('sisu-sync-nieuw',{detail:{aantal:n}}));
       }catch(e){console.warn('sync',e);zet({bezig:false,fout:offline(e)?'offline':(e.message||String(e))});}

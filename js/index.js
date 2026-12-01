@@ -11,6 +11,7 @@ function newPhoto(survey,galerij){
     if(!r||!r.blob)return;
     const p=await Store.photos.put({surveyId:survey.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:'veeg',status:'ok',sectie:Velden.onnet(SurveyUI.current()||survey)?'binnen':((SurveyUI.current()||survey).sectie||'buiten')});
     if(rol)await Gegevens.zetRol(p,rol,await Store.photos.bySurvey(survey.id,true));
+    if(window.OneDrive)OneDrive.bewaarOrigineel(r.orig,{survey:SurveyUI.current()||survey,foto:p}); // volle grootte naar OneDrive (als gekoppeld)
     edit(survey,p.id);
   }).catch(()=>{SurveyUI.neemRol();SurveyUI.toast('Foto maken lukte niet');});
 }
