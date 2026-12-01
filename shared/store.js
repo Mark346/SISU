@@ -2,7 +2,7 @@
    Staat los van de opslag van Origineel ("schouw"), die hier nooit wordt aangeraakt.
    surveys: { id, adres, datum, variant, status:'new'|'intake'|'gelopen'|'klaar'|'archief' (oud: 'open'), tellers:{meters,invoeringen,boringen}, velden:{}, bijlagen:{} }
    photos:  { id, surveyId, volgorde, blob, ann, bijschrift, meters, gps:{lat,lon,acc}, heading,
-              status:'ok'|'vervallen', bron:'veeg'|'richt'|'loop'|'origineel' } */
+              status:'ok'|'vervallen', bron:'veeg' } */
 (function(){
   let dbp=null;
   function db(){

@@ -7,15 +7,13 @@ const nl1=v=>(Math.round(v*10)/10).toLocaleString('nl-NL',{maximumFractionDigits
 const msg=t=>{$('msg').textContent=t||'';};
 const id=new URLSearchParams(location.search).get('survey');
 let S=null,P=[],urls={};
-const PAGE={veeg:'index.html',richt:'richt.html',loop:'loop.html'};
-/* tellers die de app zelf bepaalt, per variant (zelfde regels als in de variant) */
+const PAGE={veeg:'index.html'};
+/* tellers die de app zelf bepaalt */
 const TEL={
-  veeg:ph=>({invoeringen:ph.reduce((n,p)=>n+(((p.ann&&p.ann.syms)||[]).filter(x=>x.t==='dv').length),0)}),
-  richt:ph=>({meters:Math.round(ph.reduce((t,p)=>t+(p.meters||0),0)*10)/10,metersNote:'schatting kantel-AR',invoeringen:ph.filter(p=>((p.ann&&p.ann.syms)||[]).some(x=>x.t==='dv')).length}),
-  loop:ph=>({meters:Math.round(ph.reduce((t,p)=>t+(p.meters||0),0)),metersNote:ph.some(p=>p.meting==='stappen')?'deels stappen':'gps-spoor',invoeringen:ph.some(p=>p.last&&p.eind==='dv')?1:0})
+  veeg:ph=>({invoeringen:ph.reduce((n,p)=>n+(((p.ann&&p.ann.syms)||[]).filter(x=>x.t==='dv').length),0)})
 };
 async function recount(){
-  const ok=P.filter(p=>p.status!=='vervallen'),f=TEL[S.variant];if(!f)return;
+  const ok=P.filter(p=>p.status!=='vervallen'),f=TEL.veeg;if(!f)return;
   S.tellers={meters:0,invoeringen:0,boringen:0,...S.tellers,...f(ok)};await Store.surveys.put(S);
 }
 async function load(){
@@ -31,7 +29,7 @@ async function load(){
   if(cur==='uitwerking'&&P.some(p=>p.status!=='vervallen')){S.status='afronding';if(!S.eersteFoto)S.eersteFoto=new Date().toISOString();ch=true;}
   if(ch)await Velden.bewaar(S);
   // terug: naar de schouw (in de variant waarin hij gemaakt is)
-  $('back').href='../'+({richt:'richt.html',loop:'loop.html'}[S.variant]||'index.html')+'?survey='+encodeURIComponent(S.id);
+  $('back').href='../index.html'+'?survey='+encodeURIComponent(S.id);
   // volgorde netjes doornummeren (1, 2, 3 …)
   for(let i=0;i<P.length;i++)if(P[i].volgorde!==i+1){P[i].volgorde=i+1;await Store.photos.put(P[i]);}
   await recount();render();
@@ -39,7 +37,7 @@ async function load(){
 const UIT='<i class="ui" aria-hidden="true">!</i>';
 const ONT=UIT+'<span class="ont">Ontbreekt</span>';
 const fmtD=v=>{if(!v)return'';const d=new Date(v);return isNaN(d)?String(v):d.toLocaleDateString('nl-NL',{day:'2-digit',month:'2-digit',year:'numeric'});};
-const pagina=x=>'../'+({richt:'richt.html',loop:'loop.html'}[S.variant]||'index.html')+'?survey='+encodeURIComponent(S.id)+(x&&!['richt','loop'].includes(S.variant)?'&fotos='+x:'');
+const pagina=x=>'../index.html'+'?survey='+encodeURIComponent(S.id)+(x?'&fotos='+x:'');
 /* fotonummers zoals in het document */
 function nummers(){const c=Velden.cfg(),nr={};let n=0;
   for(const f of Velden.VELDEN)if(f.t==='fotos'&&c[f.k].uit!=='nee'&&Velden.actief(S,f))P.filter(p=>p.status!=='vervallen'&&(p.sectie||'buiten')===f.sectie).forEach(p=>nr[p.id]=++n);return nr;}
@@ -183,8 +181,7 @@ async function del(i){
 async function toggleVv(i){const p=P[i];p.status=p.status==='vervallen'?'ok':'vervallen';await Store.photos.put(p);await recount();render();msg(p.status==='vervallen'?'Foto vervalt: niet in het document.':'Foto teruggezet.');}
 function edit(i){
   const p=P[i];if(p.status==='vervallen'){msg('Zet de foto eerst terug om hem te bewerken.');return;}
-  Editor.openEditor(p.id,{onClose:async()=>{S=await Store.surveys.get(S.id)||S;P=await Store.photos.bySurvey(S.id,true);await recount();render();},
-    onChange:async q=>{if(S.variant==='loop'){q.bron='loop';q.bijgeveegd=true;await Store.photos.put(q);}}}).catch(e=>msg('Kon de foto niet openen: '+(e.message||e)));
+  Editor.openEditor(p.id,{onClose:async()=>{S=await Store.surveys.get(S.id)||S;P=await Store.photos.bySurvey(S.id,true);await recount();render();}}).catch(e=>msg('Kon de foto niet openen: '+(e.message||e)));
 }
 Gegevens.bron=k=>S&&S.id===k?S:null;
 function binnenAan(){const c=Velden.cfg().binnen_fotos;return c.in!=='nee'||c.uit!=='nee';}

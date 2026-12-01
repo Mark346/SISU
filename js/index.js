@@ -1,5 +1,10 @@
 /* Script van index.html (apart bestand vanwege de Content Security Policy). */
 /* Veeg & Klik: foto maken, route vegen, editor uit shared/editor.js */
+/* eenmalig: resten van de vroegere schouwmanieren (Origineel, Richt & Zet, Loop-spoor) van dit toestel halen */
+try{if(!localStorage.getItem('sisu.opgeruimd.v119')){
+  try{indexedDB.deleteDatabase('schouw');}catch(e){}
+  ['demoMade','contrast','roomCustom','roomUse','stride','v2','sisu.loop.stap','sisu.sensors','sisu.lastVariant'].forEach(k=>localStorage.removeItem(k));
+  localStorage.setItem('sisu.opgeruimd.v119','1');}}catch(e){}
 function newPhoto(survey,galerij){
   Camera.take({galerij}).then(async r=>{
     const rol=SurveyUI.neemRol(); // verplichte foto (aansluitpunt, invoer pand, beginpunt)
@@ -19,7 +24,6 @@ function edit(survey,id){
 }
 SurveyUI.init({
   variant:'veeg',naam:'Veeg & Klik',startTitel:'Zoofi',metersZelf:true,typeKiezen:true,fotoVakken:true,
-  startExtra:'<a class="slink" href="opties.html">Andere opties</a>',
   onScreen:w=>{const $=id=>document.getElementById(id),st=w==="start",b=$("hb");b.hidden=st;$("hlogo").hidden=!st;$("hset").hidden=!st;$("hband").hidden=false;$("hbar").classList.toggle("start",st);b.lastChild.textContent=w==="fotos"?"Schouw":"Schouwen";b.onclick=()=>SurveyUI.terug();},
   invoerUitleg:"Telt de app: IN-symbolen op geldige foto's.",
   acties:(s,n)=>[{label:`Foto ${n+1} maken`,pri:1,fn:s=>newPhoto(s,false)},{label:'Foto uit galerij',fn:s=>newPhoto(s,true)}],

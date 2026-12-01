@@ -6,7 +6,6 @@
      tellen:(survey,fotos)=>({meters?,metersNote?,invoeringen}),  // tellers die de app zelf bepaalt
      metersZelf:true,                             // meters zelf invullen (anders telt de app)
      openFoto:(survey,photoId)=>{},              // tik op een foto in de strook
-     eigenScherm:(survey)=>{}                    // optioneel: eigen scherm in plaats van het overzicht
    })  Vereist store.js en editor.js (voor stripBind). */
 (function(){
   const $=id=>document.getElementById(id);
@@ -183,13 +182,11 @@
   function toast(t,o={}){let e=$('stoast');if(!e){e=document.createElement('div');e.id='stoast';e.className='stoast';e.setAttribute('role','status');document.body.appendChild(e);}
     e.textContent=t;if(o.knop){const k=document.createElement('button');k.className='stk';k.textContent=o.knop;k.onclick=()=>{clearTimeout(tT);e.hidden=true;o.actie&&o.actie();};e.appendChild(k);}
     e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,o.duur||2600);}
-  const NAMEN={origineel:'Origineel',veeg:'Veeg & Klik',richt:'Richt & Zet',loop:'Loop-spoor'};
   function binnenAan(){const c=Velden.cfg().binnen_fotos;return c.in!=='nee'||c.uit!=='nee';}
   function title(t){const h=$('ttl');if(h)h.textContent=t;}
 
   async function init(c){
     cfg=c;css();main=$('main');main.classList.add('sui');
-    try{localStorage.setItem('sisu.lastVariant',cfg.variant);}catch(e){}
     try{await start();}catch(e){main.innerHTML=`<p class="note">Kon de opslag niet openen: ${esc(e.message||e)}</p>`;}
   }
   async function start(){
@@ -363,7 +360,7 @@
     if(JSON.stringify(T)!==JSON.stringify(survey.tellers)){survey.tellers=T;ch=true;}
     if(naFoto(survey,ph.filter(p=>p.status!=='vervallen').length))ch=true;
     if(ch)await Store.surveys.put(survey);
-    {const b=$('stblk');if(b&&b.firstChild&&!cfg.eigenScherm)statusBlock(b,survey);} // nog te doen bijwerken
+    {const b=$('stblk');if(b&&b.firstChild)statusBlock(b,survey);} // nog te doen bijwerken
     const i=$('ti');if(i)i.textContent=T.invoeringen||0;const m=$('tmv');if(m)m.textContent=nl1(T.meters||0)+' m';
     return T;
   }
@@ -374,12 +371,9 @@
       const st=view?{zf:view,via:!!cur.via}:{};if(cfg.fotoVakken)st.s=1;
       history.replaceState(Object.keys(st).length||Object.keys(hou).length?{...st,...hou}:null,'','?survey='+encodeURIComponent(s.id));}
     title(s.adres||cfg.naam);
-    // een schouw uit een andere variant gaat vanaf nu verder in deze variant (terugknoppen en 'Doorgaan met' volgen dat)
-    if(s.variant!==cfg.variant){const was=NAMEN[s.variant]||s.variant;s.variant=cfg.variant;await Store.surveys.put(s);if(was)toast(`Deze schouw gaat nu verder in ${cfg.naam} (was ${was})`);}
-    // in de hoofdapp (Veeg & Klik) alleen het adres; in de andere varianten met de naam erachter
+    if(s.variant!==cfg.variant){s.variant=cfg.variant;await Store.surveys.put(s);} // oude schouw uit een vroegere variant
     if(view==='buiten'&&Velden.onnet(s))view=null;
-    title(view?(view==='buiten'?"Foto's buiten":"Foto's binnen"):cfg.variant==='veeg'?(s.adres||cfg.naam):(s.adres||cfg.naam)+' · '+cfg.naam);if(cfg.onScreen)cfg.onScreen(view?'fotos':'survey');
-    if(cfg.eigenScherm)return cfg.eigenScherm(s); // variant met een eigen schouwscherm (Loop-spoor)
+    title(view?(view==='buiten'?"Foto's buiten":"Foto's binnen"):(s.adres||cfg.naam));if(cfg.onScreen)cfg.onScreen(view?'fotos':'survey');
     const ph=await Store.photos.bySurvey(s.id,true),ok=ph.filter(p=>p.status!=='vervallen');
     // oude adressen pas later vrijgeven: een render die nog loopt mag ze nog gebruiken (anders een kapotte tegel)
     {const oud=urls;setTimeout(()=>Object.values(oud).forEach(u=>URL.revokeObjectURL(u)),4000);}urls={};ph.forEach(p=>urls[p.id]=URL.createObjectURL(p.blob));
