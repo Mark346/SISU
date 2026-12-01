@@ -57,7 +57,8 @@
   /* foto op volle grootte klaarzetten (alleen als het bedrijf een fotomap heeft en de schouw van dit bedrijf is) */
   async function bewaarOrigineel(file,o){
     try{const s=o&&o.survey;if(!file||!s||!aan('fotos')||s.bedrijf!==actief())return false;
-      const kant=o.foto&&o.foto.sectie==='binnen'?'Binnen':o.foto&&o.foto.sectie==='buiten'?'Buiten':'';
+      const sx=o.foto&&(o.foto.sectie==='binnen'||o.foto.sectie==='buiten')?o.foto.sectie:'';
+      const kant=o.foto&&o.foto.extra?('Extra '+sx).trim():sx?sx[0].toUpperCase()+sx.slice(1):'';
       const map=await mapVan(s); // naam van de foto: zelfde als de map (projectnummer - straat - plaats) + kant/onderdeel + tijd
       const naam=schoon(map+' - '+[o.label||kant||'Foto',stempel(new Date())].filter(Boolean).join(' '))+'.'+ext(file.type||'');
       await zet({bedrijf:s.bedrijf,soort:'fotos',map,naam,blob:file});plan();return true;}

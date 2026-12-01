@@ -195,7 +195,7 @@
   }
   function loadDims(blob){return new Promise(res=>{const u=URL.createObjectURL(blob),i=new Image();i.onload=()=>{res({w:i.naturalWidth,h:i.naturalHeight});URL.revokeObjectURL(u);};i.onerror=()=>{res({w:4,h:3});URL.revokeObjectURL(u);};i.src=u;});}
   async function loadSiblings(){
-    const all=await Store.photos.bySurvey(st.ph.surveyId,true);st.siblings=all;
+    const all=(await Store.photos.bySurvey(st.ph.surveyId,true)).filter(p=>!p.extra||p.id===st.ph.id);st.siblings=all; // extra foto's niet in de strook
     all.forEach(p=>{if(!st.thumbs[p.id])st.thumbs[p.id]=URL.createObjectURL(p.blob);});
   }
   const heeftSk=p=>!!(p&&p.ann&&(p.ann.syms||[]).some(x=>x.t==='sk'));
@@ -218,7 +218,7 @@
   function remember(){const k=st.ph.id;(stacks[k]=stacks[k]||[]).push(JSON.stringify({ann:st.ph.ann,cap:st.ph.cap||null}));if(stacks[k].length>60)stacks[k].shift();}
   function undo(){const s=stacks[st.ph.id];if(!s||!s.length){toast('Niets om ongedaan te maken.');return;}const o=JSON.parse(s.pop());st.ph.ann=o.ann;if(o.cap)st.ph.cap=o.cap;else delete st.ph.cap;st.sel=null;save(true);toast('Ongedaan gemaakt.');redraw();renderCaption();}
   function toast(t){st.toast=t;const h=st.root.querySelector('.vhint p');if(h){h.textContent=t||hintText();h.className=t?'t':'';}}
-  function hintText(){const t=TOOLS.find(x=>x.id===st.tool);if(st.ph.status==='vervallen')return'Deze foto vervalt en komt niet in het document.';
+  function hintText(){const t=TOOLS.find(x=>x.id===st.tool);if(st.ph.extra)return'Extra foto: komt niet in het document'+(window.OneDrive&&OneDrive.aan('fotos')?', wel in OneDrive.':'.');if(st.ph.status==='vervallen')return'Deze foto vervalt en komt niet in het document.';
     if(st.sel)return'Sleep de rondjes om de lijn bij te stellen. Tik ernaast om te stoppen.';
     return t.draw?'Veeg met je vinger over de route.':`Tik op de foto om ${t.name.toLowerCase()} te zetten.`;}
 
@@ -228,7 +228,7 @@
     gum:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 20H20"/><path d="M14.5 4.5l5 5-9.5 9.5H6l-2.5-2.5a1.4 1.4 0 010-2z"/><path d="M9.5 9.5l5 5"/></svg>'
   };
   function build(){
-    const ph=st.ph,n=st.siblings.findIndex(p=>p.id===ph.id)+1,vv=ph.status==='vervallen',sec=ph.sectie,tools=toolsOpVolgorde().filter(t=>!sec||BEIDE.has(t.id)||(sec==='binnen')===BINNEN.has(t.id));
+    const ph=st.ph,n=st.siblings.findIndex(p=>p.id===ph.id)+1,vv=ph.status==='vervallen'&&!ph.extra,sec=ph.sectie,tools=toolsOpVolgorde().filter(t=>!sec||BEIDE.has(t.id)||(sec==='binnen')===BINNEN.has(t.id));
     if(tools.length&&!tools.some(t=>t.id===st.tool))st.tool=tools[0].id;
     const on=t=>t.id===st.tool;
     const foot=(st.opts.onDoc?'<button class="btn" id="vDoc">Naar afronding</button>':'')+(st.opts.onNext?`<button class="btn pri" id="vNext">${esc(st.opts.nextLabel||'Volgende foto')}</button>`:'');
@@ -325,7 +325,7 @@
     el.addEventListener('pointerdown',e=>{if(naPinch)e.stopImmediatePropagation();},true);
     const pt=e=>{const r=zm.getBoundingClientRect(),[W,H]=size();return[Math.max(0,Math.min(W,(e.clientX-r.left)/r.width*W)),Math.max(0,Math.min(H,(e.clientY-r.top)/r.height*H))];};
     el.addEventListener('pointerdown',e=>{
-      if(g||st.ph.status==='vervallen'){if(st.ph.status==='vervallen')toast('Deze foto vervalt. Zet hem eerst terug.');return;}
+      if(g||st.ph.status==='vervallen'){if(st.ph.status==='vervallen')toast(st.ph.extra?'Extra foto: hierop teken je niet. Kies hem via "Kies al gemaakte foto" om er een tracéfoto van te maken.':'Deze foto vervalt. Zet hem eerst terug.');return;}
       e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(x){}
       hidePop();const p=pt(e),k=unitsPerPx(),a=st.ph.ann;g={p0:p,c0:[e.clientX,e.clientY],moved:false,id:e.pointerId};
       // 1. greep van de geselecteerde lijn (44 px raakvlak)

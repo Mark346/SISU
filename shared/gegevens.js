@@ -495,7 +495,7 @@
   /* f is een foto met een rol (t:'rolfoto') of een losse foto-bijlage (t:'foto', bijv. de kast; die hoort bij binnen) */
   async function rolBlad(s,f,o={}){css();
     const bijl=f.t==='foto',sx=f.sectie||'binnen';
-    const alle=await Store.photos.bySurvey(s.id,true),hier=alle.filter(p=>p.status!=='vervallen'&&(p.sectie||'buiten')===sx);
+    const alle=await Store.photos.bySurvey(s.id,true),hier=alle.filter(p=>(p.status!=='vervallen'||p.extra)&&(p.sectie||'buiten')===sx); // extra foto's kun je ook kopiëren
     const nu=bijl?hier.find(p=>p.id===(s.bijlageBron||{})[f.k]):hier.find(p=>p.rol===f.rol),heeft=bijl?!!(s.bijlagen||{})[f.k]:!!nu;
     if(nu&&(o.open||window.Editor)){if(o.open)o.open(nu);else Editor.openEditor(nu.id,{onClose:()=>{if(o.klaar)o.klaar();}});return;} // er is al een foto: meteen bewerken (legenda erop, of verwijderen)
     const us=[];const u=b=>{const x=URL.createObjectURL(b);us.push(x);return x;};
@@ -526,5 +526,24 @@
       else await zetRol(c,f.rol,alle.concat([c]));
       dicht(true);});
   }
-  window.Gegevens={sig,bevestigAf,open,close:()=>close(),naKast,vraag,todoHtml,todoBind,inline,vakkenHtml,vakkenBind,rolBlad,zetRol,bron:null};
+  /* "Kies al gemaakte foto": alle foto's van deze kant (ook de extra foto's) zonder pijlen tonen; de gekozen foto wordt een
+     nieuwe, lege tracéfoto (kopie van de foto, zonder pijlen of items). o.klaar(nieuweFoto) opent hem daarna in de editor. */
+  async function kiesFoto(s,sx,o={}){css();
+    const alle=(await Store.photos.bySurvey(s.id,true)).filter(p=>(p.sectie||'buiten')===sx&&(p.status!=='vervallen'||p.extra)&&p.blob);
+    const us=[];const u=b=>{const x=URL.createObjectURL(b);us.push(x);return x;};
+    const d=document.createElement('div');d.className='gbl';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','gkT');
+    d.innerHTML=`<div class="gblb"><h3 id="gkT">Kies al gemaakte foto ${esc(sx)}</h3>
+      ${alle.length?`<p>Tik op een foto. Er komt een nieuwe tracéfoto van, zonder pijlen; die vul je daarna in.</p>
+        <div class="grk">${alle.map((p,i)=>`<button data-p="${esc(p.id)}" aria-label="Foto ${i+1}${p.extra?' (extra)':''}"><img src="${u(p.blob)}" alt=""><span>${p.extra?'extra':i+1}</span></button>`).join('')}</div>`
+        :`<p class="grleeg">Nog geen foto's ${esc(sx)}.</p>`}
+      <button class="btn" data-r="x">Annuleren</button></div>`;
+    document.body.appendChild(d);
+    const dicht=()=>{us.forEach(x=>URL.revokeObjectURL(x));d.remove();};
+    d.addEventListener('click',e=>{if(e.target===d)dicht();});
+    d.querySelector('[data-r="x"]').onclick=dicht;
+    d.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{const p=alle.find(x=>x.id===b.dataset.p);if(!p)return;b.disabled=true;
+      const c=await Store.photos.put({surveyId:s.id,blob:await Velden.kopie(p.blob),ann:{orient:(p.ann&&p.ann.orient)==='staand'?'staand':'liggend'},bron:'veeg',status:'ok',sectie:sx,kopieVan:p.id});
+      dicht();if(o.klaar)o.klaar(c);});
+  }
+  window.Gegevens={sig,bevestigAf,open,close:()=>close(),naKast,vraag,todoHtml,todoBind,inline,vakkenHtml,vakkenBind,rolBlad,zetRol,kiesFoto,bron:null};
 })();

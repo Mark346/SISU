@@ -463,7 +463,9 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
     const kp=ph.find(p=>p.id===(s.bijlageBron||{}).afw_foto&&p.status!=='vervallen'); // kastfoto uit de foto's: dezelfde tegel als in de strook
     // overige foto's: zonder de foto's die bovenaan al als verplichte foto staan
     const pp=kast&&ph.find(p=>p.id===bb.plattegrond&&p.status!=='vervallen'),pb=(s.bijlagen||{}).plattegrond,pu=pp?uf(pp):pb?URL.createObjectURL(pb):'';if(pu&&!pp)urls._pl=pu;
-    const Lov=L.filter(p=>!(p.status!=='vervallen'&&(p.rol||(kast&&kp&&p.id===kp.id)||(pp&&p.id===pp.id))));
+    // extra foto's (komen niet in het document, wel in OneDrive): apart, onder 'Extra foto's'
+    const Lex=L.filter(p=>p.extra);
+    const Lov=L.filter(p=>!p.extra&&!(p.status!=='vervallen'&&(p.rol||(kast&&kp&&p.id===kp.id)||(pp&&p.id===pp.id))));
     // telling en nummers alleen over de overige foto's (de verplichte tellen niet mee)
     const LovOk=Lov.filter(p=>p.status!=='vervallen'),nOv=LovOk.length,nrO=p=>LovOk.indexOf(p)+1;
     const acts=cfg.acties(s,nOv),pri=acts.find(a=>a.pri),gal=acts.find(a=>/galerij/i.test(a.label)&&!a.pri);
@@ -478,10 +480,16 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
      <div class="gin"><button class="gopt" id="kMeer" aria-expanded="false"><span>Gegevens kast${kOpen?` · ${kOpen} open`:' · ✓'}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
      <div id="kVeld" class="kveld" hidden></div></div>`:''}
      ${kast?`<h2 class="opth">Optioneel</h2><button class="rolk" id="pSlot"><span class="rt"${pp?` data-pid="${esc(pp.id)}"`:''}>${pb?`<img src="${pu}" alt="">`:`<i class="uitr opt" aria-hidden="true">+</i>`}</span><span class="rn"><b>Plattegrond</b><small>${pp?'✓ Gemaakt · tik om te bewerken':pb?'✓ Foto van de plattegrond':'Bijv. de plattegrond met vluchtroutes'}</small></span>${ICO.pijl}</button>`:''}
-     <div class="fhead"><h2>Overige foto's ${x}</h2>${Lov.length?`<span>${Lov.filter(p=>p.status!=='vervallen').length} in document</span>`:''}</div>
-     <div class="sacts" style="margin-bottom:12px">${pri?`<button class="btn pri" id="fCam" style="flex:1;width:100%">${ICO.camera}${esc(pri.label)}</button>`:''}</div>
+     <div class="fhead"><h2>Foto's tracé ${x}</h2>${Lov.length?`<span>${Lov.filter(p=>p.status!=='vervallen').length} in document</span>`:''}</div>
+     <div class="sacts" style="margin-bottom:4px">${pri?`<button class="btn pri" id="fCam" style="flex:1;width:100%">${ICO.camera}${esc(pri.label)}</button>`:''}</div>
+     <button class="slink" id="fKies" type="button" style="margin:0 auto 12px">Kies al gemaakte foto</button>
      ${Lov.length?`<div class="strip">${Lov.map(p=>{const i=nrO(p)-1;return `<button class="th${p.status==='vervallen'?' vv':''}" data-id="${esc(p.id)}" aria-label="Foto ${i+1}${p.status==='vervallen'?', vervalt':''}"><img src="${uf(p)}" alt=""><span>${i+1}${p.status==='vervallen'?' · vervalt':''}</span></button>`;}).join('')}</div>
-     <p class="note">Tik om te bewerken. Lang drukken om te verwijderen.</p>`:`<p class="note">Nog geen overige foto's ${x}.</p>`}
+     <p class="note">Tik om te bewerken. Lang drukken om te verwijderen.</p>`:`<p class="note">Nog geen foto's tracé ${x}.</p>`}
+     <div class="fhead"><h2>Extra foto's ${x}</h2>${Lex.length?`<span>${Lex.length} · niet in document</span>`:''}</div>
+     <p class="note" style="margin-top:0">Komen niet in het document${window.OneDrive&&OneDrive.aan('fotos')?', wel in OneDrive':''}.</p>
+     <div class="sacts" style="margin:8px 0 12px"><button class="btn" id="eCam" style="flex:1">${ICO.camera}Extra foto maken</button><button class="btn rnd" id="eGal" aria-label="Extra foto uit galerij">${ICO.galerij}</button></div>
+     ${Lex.length?`<div class="strip">${Lex.map(p=>`<button class="th ex" data-id="${esc(p.id)}" aria-label="Extra foto"><img src="${uf(p)}" alt=""></button>`).join('')}</div>
+     <p class="note">Tik om te bekijken. Lang drukken om te verwijderen.</p>`:''}
      <h2>Tellers ${x}</h2>
      ${x==='buiten'?`<div class="tel">
        ${cfg.metersZelf
@@ -495,8 +503,17 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
     // camera direct in de tik openen (iOS opent hem niet meer na een await), daarna pas opslaan
     const neem=a=>{s.sectie=x;a.fn(s);Store.surveys.put(s);};
     if($('fCam'))$('fCam').onclick=()=>neem(pri);if($('fGal'))$('fGal').onclick=()=>neem(gal);
+    // kies al gemaakte foto (ook extra foto's): wordt een nieuwe, lege tracéfoto
+    if($('fKies'))$('fKies').onclick=()=>Gegevens.kiesFoto(s,x,{klaar:c=>{s.sectie=x;Store.surveys.put(s);cfg.openFoto(s,c.id);}});
+    // extra foto: camera direct in de tik openen; telt niet mee en komt niet in het document (status vervallen + extra)
+    const extra=g=>Camera.take({galerij:g}).then(async r=>{if(!r||!r.blob)return;
+      const p=await Store.photos.put({surveyId:s.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:'veeg',status:'vervallen',extra:true,sectie:x});
+      if(window.OneDrive)OneDrive.bewaarOrigineel(r.orig,{survey:s,foto:p});toast('Extra foto bewaard');show(survey);}).catch(()=>toast('Foto maken lukte niet'));
+    $('eCam').onclick=()=>extra(false);$('eGal').onclick=()=>extra(true);
     tegels(main,ph);
-    main.querySelectorAll('.th').forEach(b=>Editor.stripBind(b,b.dataset.id,id=>cfg.openFoto(survey,id),()=>ph.find(p=>p.id===b.dataset.id),async p=>{
+    main.querySelectorAll('.th.ex').forEach(b=>Editor.stripBind(b,b.dataset.id,id=>cfg.openFoto(survey,id),()=>{const p=ph.find(q=>q.id===b.dataset.id);return p&&{...p,status:'ok'};},()=>{},
+      async(p,s)=>{toast('Foto verwijderd');show(s);}));
+    main.querySelectorAll('.th:not(.ex)').forEach(b=>Editor.stripBind(b,b.dataset.id,id=>cfg.openFoto(survey,id),()=>ph.find(p=>p.id===b.dataset.id),async p=>{
       await Store.photos.put(p);toast(p.status==='vervallen'?'Foto vervalt: telt niet mee en komt niet in het document':'Foto teruggezet');show(survey);},
       async(p,s)=>{toast('Foto verwijderd');show(s);}));
     // Afgerond: alleen terug naar het schouwscherm; met open verplichte punten eerst waarschuwen

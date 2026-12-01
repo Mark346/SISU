@@ -20,7 +20,7 @@ async function load(){
   if(!id){$('doc').innerHTML='<p class="note">Geen schouw gekozen.</p>';$('make').disabled=true;return;}
   S=await Store.surveys.get(id);if(!S){$('doc').innerHTML='<p class="note">Deze schouw is niet gevonden.</p>';$('make').disabled=true;return;}
   $('back').href='../'+(PAGE[S.variant]||'index.html')+'?survey='+encodeURIComponent(S.id);
-  P=await Store.photos.bySurvey(S.id,true);
+  P=(await Store.photos.bySurvey(S.id,true)).filter(p=>!p.extra);
   // naar afronding = status Afronding (vanaf Uitwerking, als er foto's zijn)
   let ch=Velden.migreer(S);if(await Velden.herstelBlobs(S,P))ch=true;if(Velden.adresNaam(S))ch=true;if(window.KaartTrace&&KaartTrace.migreer(S))ch=true;
   for(const p of Velden.onnetFix(S,P)){await Store.photos.put(p);ch=true;} // ONNET: geen buiten tracé
@@ -137,14 +137,14 @@ function bindEditor(){const el=document.querySelector('.de');if(!el)return;const
 function bind(){
   bindEditor();
   document.querySelectorAll('.dr[data-k]').forEach(b=>b.onclick=async()=>{if(bewerk)await opslaanNu();bewerkOpen(b.dataset.k);});
-  const opnieuw=async()=>{P=await Store.photos.bySurvey(S.id,true);await recount();render();};
+  const opnieuw=async()=>{P=(await Store.photos.bySurvey(S.id,true)).filter(p=>!p.extra);await recount();render();};
   if($('naar'))$('naar').onclick=()=>{const m=document.querySelector('#doc .mist');if(m&&m.dataset.k){bewerkOpen(m.dataset.k);return;}if(m){m.scrollIntoView({block:'center',behavior:'smooth'});m.classList.remove('flash');void m.offsetWidth;m.classList.add('flash');}};
   document.querySelectorAll('[data-kaart]').forEach(b=>b.onclick=()=>KaartTrace.open(S,opnieuw));
   document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>Gegevens.open(S,{filter:'alles',sectie:b.dataset.sec,onClose:opnieuw}));
   document.querySelectorAll('[data-rol]').forEach(b=>b.onclick=()=>{const f=Velden.VELDEN.find(v=>v.k===b.dataset.rol);
     Gegevens.rolBlad(S,f,{open:p=>edit(P.findIndex(x=>x.id===p.id)),klaar:opnieuw,maak:g=>Camera.take({galerij:g}).then(async r=>{if(!r||!r.blob)return;
       const p=await Store.photos.put({surveyId:S.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:S.variant||'veeg',status:'ok',sectie:f.sectie});
-      await Gegevens.zetRol(p,f.rol,await Store.photos.bySurvey(S.id,true));P=await Store.photos.bySurvey(S.id,true);await recount();render();edit(P.findIndex(x=>x.id===p.id));}).catch(()=>msg('Foto maken lukte niet'))});});
+      await Gegevens.zetRol(p,f.rol,await Store.photos.bySurvey(S.id,true));P=(await Store.photos.bySurvey(S.id,true)).filter(p=>!p.extra);await recount();render();edit(P.findIndex(x=>x.id===p.id));}).catch(()=>msg('Foto maken lukte niet'))});});
   document.querySelectorAll('[data-kast]').forEach(b=>b.onclick=()=>Gegevens.rolBlad(S,Velden.VELDEN.find(v=>v.k==='afw_foto'),{open:p=>edit(P.findIndex(x=>x.id===p.id)),klaar:opnieuw,
     maak:g=>Camera.take({galerij:g}).then(async r=>{if(!r||!r.blob)return;const p=await Store.photos.put({surveyId:S.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:S.variant||'veeg',status:'ok',sectie:'binnen'});S.bijlagen={...(S.bijlagen||{}),afw_foto:await Velden.kopie(r.blob)};S.kastGevraagd=true;S.bijlageBron={...(S.bijlageBron||{}),afw_foto:p.id};await Store.surveys.put(S);await opnieuw();edit(P.findIndex(x=>x.id===p.id));}).catch(()=>msg('Foto maken lukte niet'))}));
   document.querySelectorAll('[data-naar]').forEach(b=>b.onclick=()=>{location.href=pagina(b.dataset.naar);});
@@ -181,7 +181,7 @@ async function del(i){
 async function toggleVv(i){const p=P[i];p.status=p.status==='vervallen'?'ok':'vervallen';await Store.photos.put(p);await recount();render();msg(p.status==='vervallen'?'Foto vervalt: niet in het document.':'Foto teruggezet.');}
 function edit(i){
   const p=P[i];if(p.status==='vervallen'){msg('Zet de foto eerst terug om hem te bewerken.');return;}
-  Editor.openEditor(p.id,{onClose:async()=>{S=await Store.surveys.get(S.id)||S;P=await Store.photos.bySurvey(S.id,true);await recount();render();}}).catch(e=>msg('Kon de foto niet openen: '+(e.message||e)));
+  Editor.openEditor(p.id,{onClose:async()=>{S=await Store.surveys.get(S.id)||S;P=(await Store.photos.bySurvey(S.id,true)).filter(p=>!p.extra);await recount();render();}}).catch(e=>msg('Kon de foto niet openen: '+(e.message||e)));
 }
 Gegevens.bron=k=>S&&S.id===k?S:null;
 function binnenAan(){const c=Velden.cfg().binnen_fotos;return c.in!=='nee'||c.uit!=='nee';}
