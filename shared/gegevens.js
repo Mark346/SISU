@@ -284,7 +284,7 @@
       case 'foto':{const b=(st.s.bijlagen||{})[f.k];let u='';if(b){u=URL.createObjectURL(b);st.urls.push(u);}
         if(f.k==='trace_geo'&&window.KaartTrace)return `<div class="ft">${b?`<img src="${u}" alt="${esc(f.kort||f.l)}">`:''}<button class="btn" data-kaart="1">${b?'Tracé aanpassen':'Kaart importeren en tracé intekenen'}</button></div>`;
         return `<div class="ft">${b?`<img src="${u}" alt="${esc(f.l)}">`:''}${v==='nvt'?`<b>${esc(f.nvt||'Niet beschikbaar')}</b>`:''}
-          <button class="btn" data-foto="${f.k}" data-g="0">Foto maken</button><button class="btn" data-foto="${f.k}" data-g="1">Uit galerij</button>
+          <button class="btn" data-foto="${f.k}" data-g="0">Foto maken</button>
           ${f.nvt?`<button class="btn" data-nvt="${f.k}">${v==='nvt'?'Toch beschikbaar':'Niet beschikbaar'}</button>`:''}${b?`<button class="btn" data-weg="${f.k}">Weghalen</button>`:''}</div>`;}
       default:{
         if(f.stap)return `<div class="stp"><button data-stp="${f.k}" data-d="-1" aria-label="Eén minder">−</button><input id="${id}" data-k="${f.k}" data-num="1" inputmode="numeric" enterkeyhint="next" value="${esc(v==null?'':v)}" placeholder="0"><button data-stp="${f.k}" data-d="1" aria-label="Eén meer">+</button></div>`;
@@ -504,7 +504,7 @@
       ${nu?`<div class="grnu"><span class="grnf"><img src="${u(nu.blob)}" alt="Gekozen foto"></span><b>✓ Gekozen: foto ${hier.indexOf(nu)+1}</b></div>`
         :bijl&&heeft?`<div class="grnu"><span class="grnf"><img src="${u(s.bijlagen[f.k])}" alt="Gekozen foto"></span><b>✓ Foto gekozen</b></div>`:`<p class="grleeg">Nog geen foto gekozen.</p>`}
       ${nu&&window.Editor?`<button class="btn pri" data-r="leg">Legenda toevoegen op deze foto</button>`:''}
-      ${o.maak?`<button class="btn${nu?'':' pri'}" data-r="cam">${heeft?'Andere foto maken':'Foto maken'}</button><button class="btn" data-r="gal">Uit galerij</button>`:''}
+      ${o.maak?`<button class="btn${nu?'':' pri'}" data-r="cam">${heeft?'Andere foto maken':'Foto maken'}</button>`:''}
       ${!nu&&hier.length?`<p>Of kopieer een foto ${sx} die er al is, met de items erop:</p><div class="grk">${hier.map((p,i)=>`<button data-p="${esc(p.id)}" aria-label="Foto ${i+1} kopiëren"><img src="${u(p.blob)}" alt=""><span>${i+1}</span></button>`).join('')}</div>`:''}
       ${heeft?`<button class="btn" data-r="weg">${bijl?'Foto weghalen':'Niet meer als verplichte foto'}</button>`:''}
       <button class="btn" data-r="x">Annuleren</button></div>`;

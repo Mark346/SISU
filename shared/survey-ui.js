@@ -487,7 +487,7 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
      <p class="note">Tik om te bewerken. Lang drukken om te verwijderen.</p>`:`<p class="note">Nog geen foto's tracé ${x}.</p>`}
      <div class="fhead"><h2>Extra foto's ${x}</h2>${Lex.length?`<span>${Lex.length} · niet in document</span>`:''}</div>
      <p class="note" style="margin-top:0">Komen niet in het document${window.OneDrive&&OneDrive.aan('fotos')?', wel in OneDrive':''}.</p>
-     <div class="sacts" style="margin:8px 0 12px"><button class="btn" id="eCam" style="flex:1">${ICO.camera}Extra foto maken</button><button class="btn rnd" id="eGal" aria-label="Extra foto uit galerij">${ICO.galerij}</button></div>
+     <div class="sacts" style="margin:8px 0 12px"><button class="btn" id="eCam" style="flex:1">${ICO.camera}Extra foto maken</button></div>
      ${Lex.length?`<div class="strip">${Lex.map(p=>`<button class="th ex" data-id="${esc(p.id)}" aria-label="Extra foto"><img src="${uf(p)}" alt=""></button>`).join('')}</div>
      <p class="note">Tik om te bekijken. Lang drukken om te verwijderen.</p>`:''}
      <h2>Tellers ${x}</h2>
@@ -509,7 +509,7 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
     const extra=g=>Camera.take({galerij:g}).then(async r=>{if(!r||!r.blob)return;
       const p=await Store.photos.put({surveyId:s.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:'veeg',status:'vervallen',extra:true,sectie:x});
       if(window.OneDrive)OneDrive.bewaarOrigineel(r.orig,{survey:s,foto:p});toast('Extra foto bewaard');show(survey);}).catch(()=>toast('Foto maken lukte niet'));
-    $('eCam').onclick=()=>extra(false);$('eGal').onclick=()=>extra(true);
+    $('eCam').onclick=()=>extra(false);
     tegels(main,ph);
     main.querySelectorAll('.th.ex').forEach(b=>Editor.stripBind(b,b.dataset.id,id=>cfg.openFoto(survey,id),()=>{const p=ph.find(q=>q.id===b.dataset.id);return p&&{...p,status:'ok'};},()=>{},
       async(p,s)=>{toast('Foto verwijderd');show(s);}));
@@ -525,7 +525,7 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
       const kf=(g,k='afw_foto')=>Camera.take({galerij:g}).then(async r=>{if(!r||!r.blob)return;const p=await Store.photos.put({surveyId:s.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:'veeg',status:'ok',sectie:'binnen'});s.bijlagen={...(s.bijlagen||{}),[k]:await Velden.kopie(r.blob)};if(k==='afw_foto')s.kastGevraagd=true;s.bijlageBron={...(s.bijlageBron||{}),[k]:p.id};if(Velden.waarde(s,k)==='nvt')Velden.zet(s,k,'');await Store.surveys.put(s);await show(s);cfg.openFoto(s,p.id);});
       // optioneel: plattegrond (bijv. vluchtroutes), werkt als de kastfoto
       if($('pSlot'))$('pSlot').onclick=()=>Gegevens.rolBlad(s,Velden.VELDEN.find(v=>v.k==='plattegrond'),{uitleg:'Optioneel: een foto van de plattegrond, bijvoorbeeld met de vluchtroutes.',open:p=>cfg.openFoto(s,p.id),klaar:async()=>show(await Store.surveys.get(s.id)||s),maak:g=>kf(g,'plattegrond')});
-      // zelfde werking als de andere verplichte foto's: maken, uit galerij of kiezen uit de foto's binnen
+      // zelfde werking als de andere verplichte foto's: maken of kiezen uit de foto's binnen
       $('kSlot').onclick=()=>Gegevens.rolBlad(s,Velden.VELDEN.find(v=>v.k==='afw_foto'),{open:p=>cfg.openFoto(s,p.id),klaar:async()=>show(await Store.surveys.get(s.id)||s),maak:g=>kf(g)});
       const km=$('kMeer'),kv=$('kVeld');
       const KK=['afw_plaats','afw_ruimte','afw_kast','afw_apparatuur'];
