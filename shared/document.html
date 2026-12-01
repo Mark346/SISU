@@ -61,19 +61,20 @@
     <select id="sel" aria-label="Kies een schouw"></select>
     <button class="btn pri" id="print">Afdrukken als PDF</button>
     <button class="btn" id="pdf">Delen als PDF</button>
-    <button class="btn" id="share">Foto's met pijlen delen</button>
-    <button class="btn" id="test">Testschouw maken</button>
+    <button class="btn" id="od" hidden>Opslaan in OneDrive</button>
   </div>
   <p class="msg" id="msg" role="status"></p>
   <article class="doc" id="doc"></article>
 </main>
+<script src="vendor/supabase/supabase.js"></script>
+<script src="online.js?v=121"></script>
 <script src="store.js"></script>
 <script src="blobveilig.js"></script>
 <script src="legend.js"></script>
 <script src="velden.js"></script>
 <script src="docmodel.js"></script>
 <script src="pdfdoc.js"></script>
-<script src="onedrive.js?v=120"></script>
+<script src="onedrive.js?v=121"></script>
 <script src="../js/document.js"></script>
 <script src="../js/document-terug.js"></script>
 </body>
