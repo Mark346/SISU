@@ -245,6 +245,19 @@
     if(window.Paf&&s.paf&&s.paf.info){for(const i of s.paf.info){const x=Paf.adres(i.waarde);if(x){const m=x.adres+', '+x.plaats;if(s.adres===m)return false;s.adres=m;return true;}}}
     if(s.adres&&s.adres===bn){s.adres='';return true;}return false;}
   const ROLLEN=s=>VELDEN.filter(f=>f.t==='rolfoto'&&actief(s,f)&&cfg()[f.k].uit!=='nee');
+  /* foto's van één kant in de volgorde van het document (PDF, Word, voorbeeld en afronding, zoals het sjabloon):
+     eerst de verplichte foto's (aansluitpunt, invoer, beginpunt), dan de rest op volgorde.
+     Zonder vervallen en extra foto's en zonder de foto's die als afbeelding kast of plattegrond dienen. */
+  const ROLORDE=VELDEN.filter(f=>f.t==='rolfoto').map(f=>f.rol);
+  function fotoReeks(s,fotos,sectie){const bron=new Set(Object.values((s&&s.bijlageBron)||{}));
+    const L=(fotos||[]).filter(p=>p.status!=='vervallen'&&!p.extra&&(p.sectie||'buiten')===sectie&&!bron.has(p.id));
+    const ri=p=>p.rol&&ROLORDE.includes(p.rol)?ROLORDE.indexOf(p.rol):99;
+    return L.map((p,i)=>({p,i})).sort((a,b)=>ri(a.p)-ri(b.p)||a.i-b.i).map(x=>x.p);}
+  /* fotonummers zoals in het document: buiten (OFFNET) en daarna binnen doorgeteld */
+  function fotoNummers(s,fotos){const c=cfg(),nr={};let n=0;
+    if(!onnet(s)&&c.buiten_fotos.uit!=='nee')fotoReeks(s,fotos,'buiten').forEach(p=>nr[p.id]=++n);
+    if(c.binnen_fotos.uit!=='nee')fotoReeks(s,fotos,'binnen').forEach(p=>nr[p.id]=++n);
+    return nr;}
   /* verplicht voor het scherm: kant 'in' (vooraf), 'uit' (document) of beide */
   function nodig(c,f,kant){const x=c[f.k];return kant?x[kant]==='verplicht':(x.in==='verplicht'||x.uit==='verplicht');}
   function zichtbaar(c,f){const x=c[f.k];return f.schakel||x.in!=='nee'||x.uit!=='nee';}
@@ -308,5 +321,5 @@
     s.bijlagen=bl;if(s.kaartTrace&&s.kaartTrace.orig instanceof Blob){try{s.kaartTrace.orig=await kopie(s.kaartTrace.orig);}catch(x){delete s.kaartTrace;}}
     return await Store.surveys.put(s);}}
   window.Velden={bewaar,kopie,herstelBlobs,VELDEN,SECTIES,MOMENT,VG,VG_VAAK,VG_VOORSTEL,CONTACTEN,STATUS,V,W,N,cfg,setCfg,resetCfg,waarde,zet,actief,gevuld,voortgang,
-    ROLLEN,todo,vak,vakken,VAK_SECTIES,onnet,onnetFix,adresNaam,standaard,setStandaard,statusOf,statusMeta,gearchiveerd,groep,inLijst,nodig,secties,verborgen,zelfdeAan,migreer};
+    ROLLEN,fotoReeks,fotoNummers,todo,vak,vakken,VAK_SECTIES,onnet,onnetFix,adresNaam,standaard,setStandaard,statusOf,statusMeta,gearchiveerd,groep,inLijst,nodig,secties,verborgen,zelfdeAan,migreer};
 })();

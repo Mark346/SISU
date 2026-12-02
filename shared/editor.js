@@ -307,8 +307,8 @@
   function bindPointer(el){
     let g=null;
     const zm=el.querySelector('#vZm')||el;
-    /* zoomen met twee vingers (alleen in de app-schermen; op de afronding blijft de editor zoals hij was) */
-    const magZoom=!!window.SurveyUI,ptrs=new Map();let pinch=null,naPinch=false;
+    /* zoomen met twee vingers (ook in de afronding) */
+    const magZoom=true,ptrs=new Map();let pinch=null,naPinch=false;
     st.z={s:1,x:0,y:0};
     const zet=()=>{const z=st.z;zm.style.transform=z.s===1?'':`translate(${z.x}px,${z.y}px) scale(${z.s})`;const b=el.querySelector('#vPas');if(b)b.hidden=z.s<=1.01;};
     const begrens=()=>{const z=st.z,W=el.clientWidth,H=el.clientHeight;z.x=Math.min(0,Math.max(W*(1-z.s),z.x));z.y=Math.min(0,Math.max(H*(1-z.s),z.y));};

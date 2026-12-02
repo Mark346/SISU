@@ -9,8 +9,7 @@
     const S=await Store.surveys.get(surveyId);if(!S)throw new Error('Schouw niet gevonden');
     const fotos=await Store.photos.bySurvey(surveyId),c=Velden.cfg(),B=[];
     // fotonummers zoals ze in het document komen (voor de verplichte foto's met een rol)
-    const nr={};let n=0;
-    for(const f of Velden.VELDEN)if(f.t==='fotos'&&c[f.k].uit!=='nee'&&Velden.actief(S,f))fotos.filter(p=>p.status!=='vervallen'&&(p.sectie||'buiten')===f.sectie).forEach(p=>{nr[p.id]=++n;});
+    const nr=Velden.fotoNummers(S,fotos);
     for(const sc of Velden.SECTIES){
       const fs=Velden.VELDEN.filter(f=>f.s===sc.id&&c[f.k].uit!=='nee');if(!fs.length)continue;
       const blok=[];let rijen=[];
@@ -23,7 +22,7 @@
           case 'foto':{flush();const bp=fotos.find(p=>p.id===(S.bijlageBron||{})[f.k]); // kastfoto uit de foto's: met de legenda erop
             const bb=bp?(bp.ann&&window.Legend?await Legend.burnIn(bp.blob,bp.ann):bp.blob):(S.bijlagen||{})[f.k]||null;
             blok.push({t:'beeld',l:f.l,blob:bb,tekst:v==='nvt'?(f.nvt||'Niet beschikbaar'):'',mist:verpl&&!vol});break;}
-          case 'fotos':{flush();const ff=fotos.filter(p=>(p.sectie||'buiten')===f.sectie);if(ff.length||verpl)blok.push({t:'fotos',fotos:ff,mist:verpl&&!ff.length,l:f.l});break;}
+          case 'fotos':{flush();const ff=Velden.fotoReeks(S,fotos,f.sectie);if(ff.length||verpl)blok.push({t:'fotos',fotos:ff,mist:verpl&&!ff.length,l:f.l});break;}
           case 'vg':{flush();const it=(v&&v.items)||{};blok.push({t:'vg',items:Velden.VG.filter(a=>it[a.id]&&it[a.id].aan).map(a=>({...a,risico:it[a.id].risico!=null?it[a.id].risico:a.risico,afspraak:it[a.id].afspraak!=null?it[a.id].afspraak:a.afspraak})),mist:verpl&&!vol});break;}
           case 'legenda':flush();blok.push({t:'legenda'});break;
           case 'rolfoto':{const p=fotos.find(x=>x.status!=='vervallen'&&x.rol===f.rol);rijen.push({l:f.l,v:p?(nr[p.id]?'Foto '+nr[p.id]:'Ja'):'',mist:verpl&&!p});break;}

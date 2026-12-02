@@ -104,7 +104,7 @@
     const ROLNAAM={aansluit:'Aansluitpunt netwerk',invoer:'Invoer pand',begin:'Beginpunt / invoer'};
     let fnr=0;
     async function raster(titel,tstijl,sectie,tel){
-      const L2=fotos.filter(p=>(p.sectie||'buiten')===sectie&&!bron.has(p.id)).sort((a,b)=>(b.rol?1:0)-(a.rol?1:0));
+      const L2=Velden.fotoReeks(S,fotos,sectie); // zelfde volgorde als de afronding
       const vakken=[{tel}].concat(L2.map(p=>({p})));
       for(let i=0;i<vakken.length;i+=4){nieuw();
         if(i===0){tstijl();}

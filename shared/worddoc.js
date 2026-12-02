@@ -128,7 +128,7 @@
     const ROLNAAM={aansluit:'Aansluitpunt netwerk',invoer:'Invoer pand',begin:'Beginpunt / invoer'};
     let fnr=0;
     async function raster(kop,sectie,tel){
-      const L2=fotos.filter(p=>(p.sectie||'buiten')===sectie&&!bron.has(p.id)).sort((a,b)=>(b.rol?1:0)-(a.rol?1:0));
+      const L2=Velden.fotoReeks(S,fotos,sectie); // zelfde volgorde als de afronding
       const cw=Math.floor(BW/2),g=[cw,BW-cw],vak=[par(tel.map((r,i)=>run(r,{pt:9,kleur:'111111'})+(i<tel.length-1?'<w:r><w:br/></w:r>':'')).join(''))];
       const cellen=[cel(vak.join(''),cw,{va:'top'})];
       for(const p of L2){fnr++;const im=await beeld(p.blob,p.ann);
