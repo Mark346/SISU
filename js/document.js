@@ -17,6 +17,8 @@ async function naarOneDrive(handmatig){
     if(!await OneDrive.bewaarDocument(s,blob,naam)){msg('Opslaan in OneDrive lukte niet.');return;}
     // Word-versie in dezelfde map (lukt die niet, dan gaat de PDF wel gewoon)
     if(window.WordDoc){try{await OneDrive.bewaarDocument(s,await WordDoc.make(s.id),WordDoc.fileName(s));}catch(e){console.warn('Word maken',e);}}
+    // opnamebon straatwerk van de opdrachtgever (alleen OFFNET)
+    if(window.Opnamebon&&Opnamebon.og(s)&&!Velden.onnet(s)){try{await OneDrive.bewaarDocument(s,await Opnamebon.xlsx(s),Opnamebon.fileName(s));}catch(e){console.warn('Opnamebon maken',e);}}
     const v=await Store.surveys.get(s.id);if(v){v.odDoc=v.docVersie||Date.now();if(!v.docVersie)v.docVersie=v.odDoc;await Store.surveys.put(v);cur.odDoc=v.odDoc;cur.docVersie=v.docVersie;}
     msg('Opslaan in OneDrive…');
     const n=await OneDrive.verwerk().catch(()=>0);
@@ -33,7 +35,7 @@ async function fill(){
 }
 async function show(id){
   urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
-  const m=await DocModel.bouw(id);cur=m.S;
+  const m=await DocModel.bouw(id);cur=m.S;if($('obon'))$('obon').hidden=!(window.Opnamebon&&!Velden.onnet(cur));
   odKnop();naarOneDrive(false);
   const ont=DocModel.ontbreekt(m),st=Velden.statusMeta(Velden.statusOf(cur));
   const U=b=>{const u=URL.createObjectURL(b);urls.push(u);return u;};
@@ -60,6 +62,15 @@ $('print').addEventListener('click',()=>{if(cur&&window.PdfDoc)PdfDoc.noteer(cur
 if($('od'))$('od').addEventListener('click',()=>naarOneDrive(true));
 /* Word-bestand: maken en delen (telefoon) of downloaden; vraagt de telefoon om een nieuwe tik, dan deelt de volgende tik hetzelfde bestand */
 let wordF=null;
+/* opnamebon (Excel van de opdrachtgever) downloaden of delen; vraagt de telefoon om een nieuwe tik, dan deelt de volgende tik hetzelfde bestand */
+let obF=null;
+if($('obon'))$('obon').addEventListener('click',async()=>{const b=$('obon');if(b.disabled||!cur||!window.Opnamebon)return;
+  if(!Opnamebon.og(cur)){msg('Kies eerst de opdrachtgever in de afronding.');return;}
+  if(!obF||obF.id!==cur.id){b.disabled=true;try{obF={id:cur.id,f:new File([await Opnamebon.xlsx(cur)],Opnamebon.fileName(cur),{type:Opnamebon.MIME})};}
+    catch(e){obF=null;msg('Opnamebon maken lukte niet: '+(e&&e.message||e));}finally{b.disabled=false;}if(!obF)return;}
+  const r=await PdfDoc.shareFile(obF.f);
+  if(r==='opnieuw'){b.textContent='Tik om te delen';return;}
+  b.textContent='Opnamebon downloaden';if(r==='gedeeld'||r==='gedownload'){obF=null;if(r==='gedownload')msg('Opnamebon gedownload');}});
 if($('word'))$('word').addEventListener('click',async()=>{const b=$('word');if(b.disabled||!cur||!window.WordDoc)return;
   if(!wordF||wordF.id!==cur.id){b.disabled=true;b.textContent='Word maken…';
     try{wordF={id:cur.id,f:await WordDoc.prepare(cur.id)};}catch(e){msg('Word maken lukte niet: '+(e&&e.message||e));wordF=null;}

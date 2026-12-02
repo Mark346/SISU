@@ -225,6 +225,7 @@ html .sui .skaart .plt b{font-size:1rem}html .sui .skaart .plv{min-height:72px;p
      <div class="shead"><h2>Schouwen</h2>${open.length?`<span>${open.length} bezig</span>`:''}</div><button class="ssync" id="ssync" type="button" hidden></button>
      <button class="btn pri snew" id="new" aria-expanded="${nOpen}" aria-controls="snp"${nOpen?' hidden':''}>${ICO.plus}Nieuwe schouw</button>
      <div class="snp" id="snp"${nOpen?'':' hidden'}>
+       ${window.Opnamebon?`<span class="styp" id="sogL">Opdrachtgever</span><div class="tseg sog" role="group" aria-labelledby="sogL">${Object.keys(Opnamebon.OG).map(k=>`<button data-og="${k}" aria-pressed="false">${k}</button>`).join('')}</div><p class="ferr" id="ogErr" hidden></p>`:''}
        ${pafMenu?`<button class="btn pri spaf" id="gopaf">Start met een PAF (pdf)</button><p class="note">De gegevens uit de PAF worden ingevuld; wat ontbreekt vul je daarna aan.</p><details class="stip"><summary>Doe je dit op je iPhone? Hier een tip</summary><ol>
          <li>Maak op de iPhone in de app Opdrachten een nieuwe opdracht (bijvoorbeeld "PAF naar Zoofi") en zet aan dat hij in het deelmenu staat, alleen voor pdf's.</li>
          <li>Voeg de actie Bewaar bestand toe, naar een vaste map in iCloud Drive, bijvoorbeeld "Zoofi PAF", en laat hem bestaande bestanden vervangen.</li>
@@ -269,19 +270,22 @@ html .sui .skaart .plt b{font-size:1rem}html .sui .skaart .plv{min-height:72px;p
       if(t){el.setAttribute('aria-invalid','true');el.setAttribute('aria-describedby',id);el.classList.add('fout');}else{el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');el.classList.remove('fout');}};
     const tg=main.querySelector('.tseg');
     $('adr').addEventListener('input',()=>{if($('adr').value.trim())fout($('adr'),'adrErr','');});
+    let og=null;const sg=main.querySelector('.sog');
+    main.querySelectorAll('[data-og]').forEach(b=>b.onclick=()=>{og=b.dataset.og;fout(sg,'ogErr','');main.querySelectorAll('[data-og]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});});
+    const ogMist=()=>{const m=!!sg&&!og;fout(sg,'ogErr',m?'Kies de opdrachtgever.':'');if(m)main.querySelector('[data-og]').focus();return m;};
     let typ=null;main.querySelectorAll('[data-typ]').forEach(b=>b.onclick=()=>{typ=b.dataset.typ;fout(tg,'typErr','');main.querySelectorAll('[data-typ]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});});
     $('go').onclick=async()=>{const a=$('adr').value.trim();
       const geenTyp=cfg.typeKiezen&&!typ;
       fout(tg,'typErr',geenTyp?'Kies OFFNET of ONNET.':'');fout($('adr'),'adrErr',a?'':'Vul het adres in.');
-      if(geenTyp){main.querySelector('[data-typ]').focus();return;}if(!a){$('adr').focus();return;}
+      if(ogMist())return;if(geenTyp){main.querySelector('[data-typ]').focus();return;}if(!a){$('adr').focus();return;}
       newOpen=false;
-      const x=await Store.surveys.put({adres:a,variant:cfg.variant,status:'uitwerking',...(typ?{velden:{type_aansluiting:typ},sectie:typ==='ONNET'?'binnen':'buiten'}:{})});await openSchouw(x);
+      const x=await Store.surveys.put({adres:a,variant:cfg.variant,status:'uitwerking',...(og?{opdrachtgever:og}:{}),...(typ?{velden:{type_aansluiting:typ},sectie:typ==='ONNET'?'binnen':'buiten'}:{})});await openSchouw(x);
       // eerst wat je vooraf moet weten (alleen als daar iets verplicht is)
       const i=Velden.voortgang(x,[],'in');if(i.mist.length)Gegevens.open(x,{filter:'todo',moment:'vooraf',onClose:()=>show(x)});};
     // nieuwe schouw vanuit een PAF: adres, klant, type aansluiting enz. komen uit de pdf
-    if($('gopaf'))$('gopaf').onclick=()=>(window.OneDrive&&OneDrive.aan('paf')?OneDrive.kiesPaf():Paf.kies()).then(async f=>{if(!f)return;toast('PAF lezen…');let r;
+    if($('gopaf'))$('gopaf').onclick=()=>ogMist()?Promise.resolve():(window.OneDrive&&OneDrive.aan('paf')?OneDrive.kiesPaf():Paf.kies()).then(async f=>{if(!f)return;toast('PAF lezen…');let r;
       try{r=await Paf.lees(f);}catch(e){toast('Deze pdf kon niet gelezen worden');return;}
-      const x={variant:cfg.variant,status:'uitwerking',velden:{}};const res=Paf.toepassen(x,r.items,{bestand:f.name});
+      const x={variant:cfg.variant,status:'uitwerking',velden:{},...(og?{opdrachtgever:og}:{})};const res=Paf.toepassen(x,r.items,{bestand:f.name});
       if(!x.velden.type_aansluiting&&typ)x.velden.type_aansluiting=typ;
       const a=$('adr').value.trim();if(a&&!x.adres)x.adres=a;if(!x.adres)x.adres=''; // geen adres in de PAF: leeg laten (niet de bestandsnaam), het klantadres blijft open
       x.sectie=Velden.onnet(x)?'binnen':'buiten';newOpen=false;
@@ -345,7 +349,8 @@ html .sui .skaart .plt b{font-size:1rem}html .sui .skaart .plv{min-height:72px;p
     let kaart='';
     if(cur==='klaar'){const vo=Velden.voortgang(s,ph,'uit');
       if(vo.mist.length)kaart=`<div class="snext wrn"><div class="t"><b>Klaar · ${vo.mist.length} open</b><small>Gegevens ${vo.klaar} van ${vo.totaal} compleet</small></div><a class="btn" href="shared/storyline.html?survey=${encodeURIComponent(s.id)}">Aanvullen</a></div>`;}
-    if(cfg.fotoVakken)kaart+=`<div class="stodo">${Gegevens.vakkenHtml(s,ph,cur==='afronding'?'uit':undefined)}</div>`;
+    const obVak=cfg.fotoVakken&&window.Opnamebon&&!Velden.onnet(s)?`<button class="tdr tdfo${Opnamebon.og(s)?'':' wrn'}" data-ob="1" aria-label="Opnamebon: ${esc(Opnamebon.samenvatting(s))}"><span class="tdk"><span class="tdi">${Gegevens.sig(!!Opnamebon.og(s)&&(s.opname||[]).length>0)}</span><span class="tdt"><b>Opnamebon</b><small>${esc(Opnamebon.samenvatting(s))}</small></span><span class="tdp">${ICO.pijl}</span></span></button>`:'';
+    if(cfg.fotoVakken)kaart+=`<div class="stodo">${Gegevens.vakkenHtml(s,ph,cur==='afronding'?'uit':undefined,{na:obVak})}</div>`;
     else if(cur!=='klaar'){kaart=`<div class="stodo">${Gegevens.todoHtml(s,ph,cur==='afronding'?'uit':undefined)}</div>`;}
     if(cur!=='klaar'&&!cfg.fotoVakken){
       if(cur==='afronding'){const vo=Velden.voortgang(s,ph,'uit');kaart+=`<div class="snext"><div class="t"><b>Gegevens ${vo.klaar} van ${vo.totaal} compleet</b></div><a class="btn pri" href="shared/storyline.html?survey=${encodeURIComponent(s.id)}">Naar afronding</a></div>`;}}
@@ -356,6 +361,7 @@ html .sui .skaart .plt b{font-size:1rem}html .sui .skaart .plv{min-height:72px;p
     if(window.KaartTrace)KaartTrace.bind(el,s,reopen);
     if(cfg.fotoVakken)tegels(el,ph);
     const td=el.querySelector('.stodo');if(td&&cfg.fotoVakken)Gegevens.vakkenBind(td,s,reopen,{kant:cur==='afronding'?'uit':undefined,naar:naarFotos});
+    const obB=el.querySelector('[data-ob]');if(obB)obB.onclick=()=>Opnamebon.open(s,{onClose:reopen});
     else if(td)Gegevens.todoBind(td,s,reopen,{kant:cur==='afronding'?'uit':undefined,camera:()=>{const a=(cfg.acties(s,0)||[]).find(x=>x.pri);if(a)a.fn(s);else document.querySelector('.sacts .btn.pri')?.click();}});
   }
   /* Vanuit een schouw kan niemand meer verwijderen: iedereen archiveert (met 'Ongedaan maken').

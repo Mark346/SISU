@@ -157,6 +157,8 @@ function render(){
   /* ---- legenda ---- */
   if(uitOk('legenda'))html+=blad(`<h2 class="ikop">Legenda</h2><table class="tt lgt">${Legend.legendaItems().map(i=>`<tr><td class="lgs">${i.svg}</td><td>${esc(i.naam)}</td></tr>`).join('')}</table>`);
 
+  /* ---- opnamebon straatwerk (na het document; wordt een eigen Excel-bon van BAM of Circet) ---- */
+  if(window.Opnamebon&&!on)html+=blad(`<h2 class="ikop">Opnamebon straatwerk</h2><p class="obuit">Komt niet in de PDF: bij het opslaan gaat de bon van de opdrachtgever als Excel-bestand mee naar OneDrive.</p>${Opnamebon.tabel(S)}`,{cls:'obblad'});
   $('doc').innerHTML=html;
   document.querySelectorAll('.phb[data-bron]').forEach(el=>{const p=P.find(x=>x.id===el.dataset.bron);if(p&&p.ann)Legend.render(el,p.ann);});
   document.querySelectorAll('.pc .ph').forEach(el=>{const p=P.find(x=>x.id===el.dataset.ed);if(p&&p.ann)Legend.render(el,p.ann);});
@@ -209,6 +211,7 @@ function bindEditor(){const el=document.querySelector('.de');if(!el)return;const
 }
 function bind(){
   bindEditor();
+  if(window.Opnamebon)Opnamebon.bind($('doc'),S,()=>render());
   document.querySelectorAll('.dv[data-k]').forEach(b=>b.onclick=async()=>{if(bewerk)await opslaanNu();bewerkOpen(b.dataset.k);});
   const opnieuw=async()=>{S=await Store.surveys.get(S.id)||S;await laadFotos();await recount();render();};
   if($('naar'))$('naar').onclick=()=>{const m=document.querySelector('#doc .mist');if(m&&m.dataset.k){bewerkOpen(m.dataset.k);return;}if(m){m.scrollIntoView({block:'center',behavior:'smooth'});m.classList.remove('flash');void m.offsetWidth;m.classList.add('flash');}};

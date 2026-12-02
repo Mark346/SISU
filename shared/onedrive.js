@@ -66,7 +66,7 @@
   /* PDF van het definitieve document klaarzetten */
   async function bewaarDocument(s,blob,naam){
     try{if(!blob||!s||!aan('documenten')||s.bedrijf!==actief())return false;
-      await zet({bedrijf:s.bedrijf,soort:'documenten',map:await mapVan(s),naam:(n=>schoon(n.replace(/\.(pdf|docx)$/i,''))+(/\.docx$/i.test(n)?'.docx':'.pdf'))(String(naam||'Site survey.pdf')),blob});plan();return true;}
+      await zet({bedrijf:s.bedrijf,soort:'documenten',map:await mapVan(s),naam:(n=>{const e=(n.match(/\.(pdf|docx|xlsx)$/i)||['.pdf'])[0].toLowerCase();return schoon(n.replace(/\.(pdf|docx|xlsx)$/i,''))+e;})(String(naam||'Site survey.pdf')),blob});plan();return true;}
     catch(e){console.warn('OneDrive: document klaarzetten',e);return false;}}
 
   /* versturen: één voor één, oudste eerst; stopt bij geen verbinding */

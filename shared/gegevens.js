@@ -481,7 +481,7 @@
     const dot=x=>`<i class="dot" style="background:var(--sec-${x});width:12px;height:12px;border-radius:50%;display:block"></i>`;
     return `<div class="tdo">${vk('info','','Informatie',V.info)}
       ${on?'':vk('buiten',dot('buiten'),`Buiten · ${n('buiten')}`,V.buiten,thumbs('buiten'))+(o.naBuiten||'')}
-      ${vk('binnen',dot('binnen'),`Binnen · ${n('binnen')}`,V.binnen,thumbs('binnen'))}</div>`;}
+      ${vk('binnen',dot('binnen'),`Binnen · ${n('binnen')}`,V.binnen,thumbs('binnen'))}${o.na||''}</div>`;}
   function vakkenBind(el,s,klaar,o={}){
     el.querySelectorAll('[data-vk]').forEach(b=>b.onclick=async()=>{const x=b.dataset.vk;
       if(x==='info'){const fo=await Store.photos.bySurvey(s.id,true),V=Velden.vakken(s,fo,o.kant);
