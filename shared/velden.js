@@ -151,9 +151,9 @@
   ];
 
   const STATUS=[
-    {id:'uitwerking',naam:'Uitwerking',kleur:'var(--st-intake)'},
-    {id:'afronding',naam:'Afronding',kleur:'var(--st-gelopen)'},
-    {id:'klaar',naam:'Klaar',kleur:'var(--st-klaar)'}
+    {id:'uitwerking',naam:'Uitvoering (op locatie)',kort:'Uitvoering',bij:'op locatie',kleur:'var(--st-intake)'},
+    {id:'afronding',naam:'Afronding (achter pc)',kort:'Afronding',bij:'achter pc',kleur:'var(--st-gelopen)'},
+    {id:'klaar',naam:'Klaar',kort:'Klaar',kleur:'var(--st-klaar)'}
   ];
   /* oude statussen omzetten (de nieuwe waarde wordt pas bij de volgende keer opslaan geschreven):
      open/new/leeg/intake/voorbereiden/schouwen -> uitwerking, gelopen/controleren -> afronding,

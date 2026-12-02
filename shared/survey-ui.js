@@ -82,13 +82,14 @@
 .sui .sdone .sh b{display:block;font-size:1.125rem;font-weight:600;line-height:1.2}
 .sui .sdone .sb{display:flex;gap:8px;margin-top:10px}.sui .sdone .sb .btn{flex:1;min-height:48px;padding:0 8px}
 @media (prefers-reduced-motion:reduce){.sui .sfold svg{transition:none}}
-.sui .shd{margin-top:2px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:default}
+.sui .shd{margin-top:2px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:pointer}
 .sui .sht{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .sui .sht b{flex:1;min-width:0;font-size:1.0625rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sui .sht span{flex:none;color:var(--mute);font-size:0.875rem}
 .sui .sstep{display:flex;list-style:none;margin:8px 0 0;padding:0;gap:4px}
 .sui .sstep li{flex:1 1 auto;display:flex;flex-direction:column;gap:5px;font-size:0.8125rem;color:var(--mute);line-height:1.15;min-width:0}
 .sui .sstep li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sui .sstep li small{margin-top:-3px;font-size:0.75rem;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sui .sstep li i{display:block;width:100%;height:4px;border-radius:2px;background:var(--track)}
 .sui .sstep li.nu{color:var(--ink);font-weight:800}
 .sui .snext{display:flex;align-items:center;gap:12px;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 16px}
@@ -161,6 +162,7 @@
 .sconfb li small{color:var(--mute)}
 .sconfb ul{margin:0 0 6px;padding-left:20px;color:var(--warn);font-size:1rem;line-height:1.5}
 .sconfb .btn{width:100%}
+.sconfb .sstk{justify-content:flex-start;gap:12px}.sconfb .sstk .dot{flex:none;width:12px;height:12px;border-radius:50%;display:block}
 .sconfb .sdanger{border-color:var(--warn);color:var(--warn)}.sconfb .sdanger.sure{background:var(--warn);color:var(--on-acc)}
 .stoast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);font-weight:700;padding:12px 18px;border-radius:14px;max-width:92vw;box-shadow:0 8px 24px #000a}`;
   let wachtRol=null;const neemRol=()=>{const r=wachtRol;wachtRol=null;return r;}; // verplichte foto die met de camera gemaakt wordt
@@ -285,20 +287,22 @@
     if(n!==s.nFoto){s.nFoto=n;ch=true;}
     if(ch)norm(s);return ch;}
 
-  /* blad "Status terugzetten naar …" (lang drukken op de statusbalk); bevestigen door twee keer te tikken */
-  function terugBlad(s,klaar){
-    const cur=Velden.statusOf(s),idx=Velden.STATUS.findIndex(x=>x.id===cur),eerder=Velden.STATUS.slice(0,idx).reverse();
+  /* blad "Status wijzigen" (tik op de statusbalk): naar elke andere status, vooruit of terug */
+  function statusBlad(s,klaar){
+    if(document.querySelector('.sconf'))return;
+    const cur=Velden.statusOf(s),ander=Velden.STATUS.filter(x=>x.id!==cur);
     const d=document.createElement('div');d.className='sconf';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','scT');
-    d.innerHTML=`<div class="sconfb"><h3 id="scT">Status terugzetten naar …</h3>
-      ${eerder.length?`<p>Nu: ${esc(Velden.statusMeta(cur).naam)}. Tik twee keer om terug te zetten.</p>${eerder.map(x=>`<button class="btn sdanger" data-to="${x.id}">${esc(x.naam)}</button>`).join('')}`:'<p>Dit is de eerste stap. Hier kun je niet verder terug.</p>'}
+    d.innerHTML=`<div class="sconfb"><h3 id="scT">Status wijzigen</h3>
+      <p>Nu: <b>${esc(Velden.statusMeta(cur).naam)}</b>. Kies de nieuwe status.</p>
+      ${ander.map(x=>`<button class="btn sstk" data-to="${esc(x.id)}"><i class="dot" style="background:${kl(x.kleur)}"></i>${esc(x.naam)}</button>`).join('')}
       <button class="btn" data-x>Annuleren</button></div>`;
-    document.body.appendChild(d);(d.querySelector('[data-to]')||d.querySelector('[data-x]')).focus();
+    document.body.appendChild(d);d.querySelector('[data-to]').focus();
     const weg=()=>d.remove();
     d.querySelector('[data-x]').onclick=weg;d.addEventListener('click',e=>{if(e.target===d)weg();});
-    d.querySelectorAll('[data-to]').forEach(b=>{const lab=b.textContent;b.onclick=async()=>{
-      if(!b.classList.contains('sure')){d.querySelectorAll('.sure').forEach(x=>{x.classList.remove('sure');x.textContent=x.dataset.lab;});b.dataset.lab=lab;b.classList.add('sure');b.textContent=`Zeker? Tik nog eens (${lab})`;return;}
-      const ph=await Store.photos.bySurvey(s.id);norm(s);s.status=b.dataset.to;s.nFoto=ph.length;delete s.onvolledig;if(s.status!=='klaar')delete s.klaarOp;
-      await Store.surveys.put(s);weg();toast('Status: '+lab);klaar();};});
+    d.querySelectorAll('[data-to]').forEach(b=>{b.onclick=async()=>{const to=b.dataset.to;
+      const ph=await Store.photos.bySurvey(s.id);norm(s);s.status=to;s.nFoto=ph.length;delete s.onvolledig;
+      if(to==='klaar'){if(!s.klaarOp)s.klaarOp=new Date().toISOString();}else delete s.klaarOp;
+      await Store.surveys.put(s);weg();toast('Status: '+Velden.statusMeta(to).naam);klaar();};});
   }
   /* lang drukken (ca. 0,6 s) */
   function langDruk(el,fn){let t=null,x0=0,y0=0,klaar=0;const stop=()=>{clearTimeout(t);t=null;};
@@ -330,15 +334,15 @@
     let kaart='';
     if(cur==='klaar'){const vo=Velden.voortgang(s,ph,'uit');
       if(vo.mist.length)kaart=`<div class="snext wrn"><div class="t"><b>Klaar · ${vo.mist.length} open</b><small>Gegevens ${vo.klaar} van ${vo.totaal} compleet</small></div><a class="btn" href="shared/storyline.html?survey=${encodeURIComponent(s.id)}">Aanvullen</a></div>`;}
-    if(cfg.fotoVakken)kaart+=`<div class="stodo">${Gegevens.vakkenHtml(s,ph,cur==='afronding'?'uit':undefined)}</div>`;
+    const kaartT=cfg.fotoVakken&&window.KaartTrace&&(s.velden||{}).type_aansluiting==='OFFNET'?KaartTrace.html(s):'';
+    if(cfg.fotoVakken)kaart+=`<div class="stodo">${Gegevens.vakkenHtml(s,ph,cur==='afronding'?'uit':undefined,{naBuiten:kaartT})}</div>`;
     else if(cur!=='klaar'){kaart=`<div class="stodo">${Gegevens.todoHtml(s,ph,cur==='afronding'?'uit':undefined)}</div>`;}
     if(cur!=='klaar'&&!cfg.fotoVakken){
       if(cur==='afronding'){const vo=Velden.voortgang(s,ph,'uit');kaart+=`<div class="snext"><div class="t"><b>Gegevens ${vo.klaar} van ${vo.totaal} compleet</b></div><a class="btn pri" href="shared/storyline.html?survey=${encodeURIComponent(s.id)}">Naar afronding</a></div>`;}}
-    if(cfg.fotoVakken&&window.KaartTrace&&(s.velden||{}).type_aansluiting==='OFFNET')kaart+=KaartTrace.html(s);
-    el.innerHTML=`<div class="sstat"><div class="shd" id="sbH" tabindex="0" role="group" aria-label="Status ${esc(Velden.statusMeta(cur).naam)}, stap ${idx+1} van ${Velden.STATUS.length}. Lang drukken om de status terug te zetten.">
+    el.innerHTML=`<div class="sstat"><div class="shd" id="sbH" tabindex="0" role="group" aria-label="Status ${esc(Velden.statusMeta(cur).naam)}, stap ${idx+1} van ${Velden.STATUS.length}. Tik om de status te wijzigen.">
       <div class="sht"><b>${esc(s.adres||'Schouw')}</b><span>stap ${idx+1} van ${Velden.STATUS.length}</span></div>
-      <ol class="sstep" aria-hidden="true">${Velden.STATUS.map((x,i)=>`<li class="${i===idx?'nu':''}"><i style="${i<=idx&&kl(x.kleur)?'background:'+kl(x.kleur):''}"></i><span>${esc(x.naam)}</span></li>`).join('')}</ol></div>${pafNoot(s)}${kaart}</div>`;
-    if(!el.isConnected)return;langDruk(el.querySelector('#sbH'),()=>terugBlad(s,reopen));
+      <ol class="sstep" aria-hidden="true">${Velden.STATUS.map((x,i)=>`<li class="${i===idx?'nu':''}"><i style="${i<=idx&&kl(x.kleur)?'background:'+kl(x.kleur):''}"></i><span>${esc(x.kort||x.naam)}</span>${x.bij?`<small>${esc(x.bij)}</small>`:''}</li>`).join('')}</ol></div>${pafNoot(s)}${kaart}</div>`;
+    if(!el.isConnected)return;{const h=el.querySelector('#sbH');langDruk(h,()=>statusBlad(s,reopen));h.addEventListener('click',()=>statusBlad(s,reopen));}
     if(window.KaartTrace)KaartTrace.bind(el,s,reopen);
     if(cfg.fotoVakken)tegels(el,ph);
     const td=el.querySelector('.stodo');if(td&&cfg.fotoVakken)Gegevens.vakkenBind(td,s,reopen,{kant:cur==='afronding'?'uit':undefined,naar:naarFotos});

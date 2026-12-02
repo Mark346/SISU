@@ -463,11 +463,11 @@
     upd();return{bewaar:()=>bewaar(true)};
   }
 
-  /* ---------- vakken op het schouwscherm: Informatie, Foto's buiten (alleen OFFNET), Foto's binnen ---------- */
+  /* ---------- vakken op het schouwscherm: Informatie, Buiten (alleen OFFNET) met daaronder de kaart, Binnen ---------- */
   let vkUrls=[];
   /* signaalbolletje links in een vak: blauw = nog in te vullen, groen = afgerond */
   const sig=klaar=>`<i class="sig${klaar?' ok':''}" aria-hidden="true"></i>`;
-  function vakkenHtml(s,fotos,kant){css();const V=Velden.vakken(s,fotos,kant),on=Velden.onnet(s);
+  function vakkenHtml(s,fotos,kant,o={}){css();const V=Velden.vakken(s,fotos,kant),on=Velden.onnet(s);
     vkUrls.forEach(u=>URL.revokeObjectURL(u));vkUrls=[];
     const sec=fs=>[...new Set(fs.map(f=>f.t==='teller'||f.t==='foto'||f.t==='fotos'||f.t==='rolfoto'?(f.kort||f.l):(Velden.SECTIES.find(x=>x.id===Velden.groep(f))||{}).kort))].join(' · ');
     const sub=fs=>fs.length?`${fs.length} nog te doen · ${esc(sec(fs))}`:'<span class="okk">✓ Compleet</span>';
@@ -480,8 +480,8 @@
     const vk=(id,ic,titel,fs,extra)=>`<button class="tdr tdfo${fs.length?' wrn':''}" data-vk="${id}" aria-label="${esc(titel)}: ${af[id]?'afgerond':fs.length?fs.length+' nog te doen':'nog niet afgerond'}"><span class="tdk"><span class="tdi">${sig(af[id])}</span><span class="tdt"><b>${titel}</b><small>${sub(fs)}</small></span><span class="tdp">${pijl}</span></span>${extra||''}</button>`;
     const dot=x=>`<i class="dot" style="background:var(--sec-${x});width:12px;height:12px;border-radius:50%;display:block"></i>`;
     return `<div class="tdo">${vk('info','','Informatie',V.info)}
-      ${on?'':vk('buiten',dot('buiten'),`Foto's buiten · ${n('buiten')}`,V.buiten,thumbs('buiten'))}
-      ${vk('binnen',dot('binnen'),`Foto's binnen · ${n('binnen')}`,V.binnen,thumbs('binnen'))}</div>`;}
+      ${on?'':vk('buiten',dot('buiten'),`Buiten · ${n('buiten')}`,V.buiten,thumbs('buiten'))+(o.naBuiten||'')}
+      ${vk('binnen',dot('binnen'),`Binnen · ${n('binnen')}`,V.binnen,thumbs('binnen'))}</div>`;}
   function vakkenBind(el,s,klaar,o={}){
     el.querySelectorAll('[data-vk]').forEach(b=>b.onclick=async()=>{const x=b.dataset.vk;
       if(x==='info'){const fo=await Store.photos.bySurvey(s.id,true),V=Velden.vakken(s,fo,o.kant);
