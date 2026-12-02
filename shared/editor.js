@@ -50,6 +50,11 @@
     {id:'sk',name:'Serverkast'}
   ];
   const LINES=['arrow','buis','mantel'];
+  /* lijnen: de eerste van elke soort staat in ann.arrow/buis/mantel, de volgende in ann.lijnen [{t,p}].
+     Een selectie is 'arrow' (enz.) of 'L<n>' (de n-de in ann.lijnen). */
+  const lijnP=(a,sel)=>sel==null?null:sel[0]==='L'?(((a.lijnen||[])[+sel.slice(1)])||{}).p:a[sel];
+  const lijnT=(a,sel)=>sel[0]==='L'?(((a.lijnen||[])[+sel.slice(1)])||{}).t:sel;
+  const heeftLijn=(a,t)=>!!((a[t]&&a[t].length>1)||(a.lijnen||[]).some(l=>l&&l.t===t&&l.p&&l.p.length>1));
   /* binnen (ook de kastfoto): alleen CPE + WODF, FDB lasbox en serverkast; buiten alle andere */
   const BINNEN=new Set(['cpe','fdb','sk']),BEIDE=new Set(['nieuw','dv','bw']); // nieuw tracé, invoer (IN) en doorvoer brandwerend: binnen én buiten
   const GKEY='sisu.gebruik';
@@ -157,12 +162,12 @@
   /* ---- bijschrift ---- */
   function suggest(ann){
     const s=(ann&&ann.syms)||[],has=t=>s.some(x=>x.t===t),out=[];
-    if(ann&&((ann.arrow&&ann.arrow.length>1)||(ann.poly&&ann.poly.body)))out.push('pijl');
+    if(ann&&(heeftLijn(ann,'arrow')||(ann.poly&&ann.poly.body)))out.push('pijl');
     if(has('kn'))out.push('kn');if(has('hn'))out.push('hn');if(has('dv'))out.push('dv');
-    if(ann&&ann.buis&&ann.buis.length>1&&!has('kn'))out.push('best');
+    if(ann&&heeftLijn(ann,'buis')&&!has('kn'))out.push('best');
     if(has('lo'))out.push('lo');
     ['kb','hb','gmb','gzb','p','l','bb','bw','cpe','fdb','sk'].forEach(t=>{if(has(t))out.push(t);});
-    if(ann&&ann.mantel&&ann.mantel.length>1)out.push('mantel');
+    if(ann&&heeftLijn(ann,'mantel'))out.push('mantel');
     return out;
   }
   function capOf(ph){
@@ -262,7 +267,7 @@
       m.innerHTML='<b>Deze foto is beschadigd</b><span>Door een fout in Safari is het plaatje niet meer te lezen. Verwijder hem hieronder en maak de foto opnieuw.</span>';b.appendChild(m);};}
     q('#vWeg').onclick=async()=>{const p=st.ph;if(saveT){clearTimeout(saveT);saveT=null;}const s=await verwijder(p);if(!s)return;st.skNieuw=null;st.skVoor=null;close();if(window.SurveyUI&&SurveyUI.toast)SurveyUI.toast('Foto verwijderd');};
     q('#vUndo').onclick=undo;
-    q('#vWipe').onclick=()=>{const a=st.ph.ann;if(!(a.arrow||a.buis||(a.syms&&a.syms.length))){toast('Er staat nog niets op deze foto.');return;}remember();st.ph.ann={orient:a.orient};st.sel=null;save(true);redraw();renderCaption();toast('Tekening gewist. Ongedaan zet hem terug.');};
+    q('#vWipe').onclick=()=>{const a=st.ph.ann;if(!(a.arrow||a.buis||a.mantel||(a.lijnen&&a.lijnen.length)||(a.syms&&a.syms.length))){toast('Er staat nog niets op deze foto.');return;}remember();st.ph.ann={orient:a.orient};st.sel=null;save(true);redraw();renderCaption();toast('Tekening gewist. Ongedaan zet hem terug.');};
     // hetzelfde gereedschap staat in de rail én in de rij eronder: beide tegelijk aan/uit
     R.querySelectorAll('.tl').forEach(b=>b.onclick=()=>{st.tool=b.dataset.t;st.sel=null;R.querySelectorAll('.tl').forEach(x=>{const a=x.dataset.t===st.tool;x.classList.toggle('on',a);x.setAttribute('aria-pressed',a);});toast('');redraw();});
     if(q('#vNext'))q('#vNext').onclick=()=>{save(true);st.opts.onNext(st.ph);}; // geen await: de camera moet binnen de tik openen
@@ -287,7 +292,7 @@
     const bx=boxSel();if(bx){const {s,w,h}=bx,k=unitsPerPx(),L=s.x-w/2,T=s.y-h/2;
       o+=`<rect x="${L}" y="${T}" width="${w}" height="${h}" fill="none" stroke="#fff" stroke-width="${2*k}" stroke-dasharray="${5*k} ${4*k}"/>`;
       grepen(bx,k).forEach(([x,y])=>{o+=`<circle cx="${x}" cy="${y}" r="${10*k}" fill="#fff" stroke="#111" stroke-width="${3*k}"/>`;});}
-    if(st.sel){const P=st.ph.ann[st.sel]||[];const k=unitsPerPx();
+    if(st.sel){const P=lijnP(st.ph.ann,st.sel)||[];const k=unitsPerPx();
       o+=`<polyline points="${P.map(p=>(+p[0])+','+(+p[1])).join(' ')}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="${2*k}" stroke-dasharray="${5*k} ${4*k}"/>`;
       P.forEach(p=>{o+=`<circle cx="${+p[0]}" cy="${+p[1]}" r="${11*k}" fill="#fff" stroke="#111" stroke-width="${3*k}"/>`;});}
     hnd.innerHTML=o;
@@ -329,14 +334,17 @@
       e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(x){}
       hidePop();const p=pt(e),k=unitsPerPx(),a=st.ph.ann;g={p0:p,c0:[e.clientX,e.clientY],moved:false,id:e.pointerId};
       // 1. greep van de geselecteerde lijn (44 px raakvlak)
-      if(st.sel){const P=a[st.sel]||[];let bi=-1,bd=22*k;P.forEach((q,i)=>{const d=dist(q,p);if(d<bd){bd=d;bi=i;}});if(bi>=0){g.kind='handle';g.i=bi;remember();return;}}
+      if(st.sel){const P=lijnP(a,st.sel)||[];let bi=-1,bd=22*k;P.forEach((q,i)=>{const d=dist(q,p);if(d<bd){bd=d;bi=i;}});if(bi>=0){g.kind='handle';g.i=bi;remember();return;}}
       // 1b. greep van het geselecteerde binnen-item: lengte en breedte
       const bx=boxSel();if(bx){const G=grepen(bx,k),gi=G.findIndex(([x,y])=>dist([x,y],p)<17*k);if(gi>=0){const [,,a,b]=G[gi];g.kind='rsz';g.dir=[a,b];g.anker=[bx.s.x-a*bx.w/2,bx.s.y-b*bx.h/2];remember();return;}}
       // 2. symbool (binnen-items: overal binnen de rechthoek)
       const raak=s=>{const m=Legend.boxMaat(s);return m?Math.abs(p[0]-s.x)<=Math.max(m[0]/2,12*k)&&Math.abs(p[1]-s.y)<=Math.max(m[1]/2,12*k):dist([s.x,s.y],p)<24*k;};
       const S=a.syms||[];for(let i=S.length-1;i>=0;i--){if(raak(S[i])){g.kind='sym';g.i=i;g.off=[S[i].x-p[0],S[i].y-p[1]];armLong(g,()=>popDelete(e.clientX,e.clientY,()=>{remember();a.syms.splice(i,1);st.ssel=null;afterChange('Symbool verwijderd.');}));return;}}
       // 3. lijn (pijl of buis)
-      for(const key of LINES){if(a[key]&&lineDist(p,a[key])<18*k){g.kind='line';g.key=key;armLong(g,()=>popDelete(e.clientX,e.clientY,()=>{remember();delete a[key];if(st.sel===key)st.sel=null;afterChange(key==='arrow'?'Pijl verwijderd.':key==='buis'?'Buis verwijderd.':'Mantelbuis verwijderd.');}));break;}}
+      const sels=(a.lijnen||[]).map((_,i)=>'L'+i).reverse().concat(LINES); // de laatst getekende eerst
+      for(const sel of sels){const P=lijnP(a,sel);if(P&&P.length>1&&lineDist(p,P)<18*k){const t=lijnT(a,sel);g.kind='line';g.key=sel;armLong(g,()=>popDelete(e.clientX,e.clientY,()=>{remember();
+        if(sel[0]==='L')a.lijnen.splice(+sel.slice(1),1);else{delete a[sel];const j=(a.lijnen||[]).findIndex(l=>l&&l.t===sel);if(j>=0){a[sel]=a.lijnen[j].p;a.lijnen.splice(j,1);}} // de volgende van die soort schuift door
+        if(a.lijnen&&!a.lijnen.length)delete a.lijnen;st.sel=null;afterChange(t==='arrow'?'Pijl verwijderd.':t==='buis'?'Buis verwijderd.':'Mantelbuis verwijderd.');}));break;}}
       if(!g.kind)g.kind='bg';
     });
     el.addEventListener('pointermove',e=>{
@@ -347,7 +355,7 @@
         if((g.kind==='bg'||g.kind==='line')&&t.draw){g.kind='draw';st.sel=null;st.raw=[g.p0];}
       }
       if(!g.moved)return;
-      if(g.kind==='handle'){st.ph.ann[st.sel][g.i]=[Math.round(p[0]),Math.round(p[1])];redraw();save();}
+      if(g.kind==='handle'){const P=lijnP(st.ph.ann,st.sel);if(P)P[g.i]=[Math.round(p[0]),Math.round(p[1])];redraw();save();}
       else if(g.kind==='rsz'){const s=st.ph.ann.syms[st.ssel];if(!s)return;
         // alleen groter of kleiner: de verhouding blijft, de tegenoverliggende hoek blijft staan
         delete s.w;delete s.h;const [dw,dh]=Legend.boxMaat({t:s.t});
@@ -391,7 +399,7 @@
     const raw=st.raw;st.raw=null;
     if(!raw||pathLen(raw)<30){redraw();toast('Te kort, veeg een langere lijn');return;}
     const P=tidy(raw);if(P.length<2){redraw();toast('Te kort, veeg een langere lijn');return;}
-    const tt=TOOLS.find(x=>x.id===st.tool);remember();const key=tt.key||'arrow';st.ph.ann[key]=P;telGebruik(tt.id);
+    const tt=TOOLS.find(x=>x.id===st.tool);remember();const key=tt.key||'arrow',a=st.ph.ann;if(a[key]&&a[key].length>1)a.lijnen=(a.lijnen||[]).concat([{t:key,p:P}]);else a[key]=P;telGebruik(tt.id); // er mag er meer dan één van zijn
     const n=P.length-2;
     afterChange(key!=='arrow'?(n<=0?`${tt.name} netjes gelegd: recht.`:`${tt.name} netjes gelegd: ${n} ${n===1?'knik':'knikken'}.`)
       :(n<=0?'Netjes gemaakt: rechte pijl':n===1?'Netjes gemaakt: pijl met 1 knik':`Netjes gemaakt: pijl met ${n} knikken`));
@@ -420,7 +428,7 @@
     const chip=x=>`<button class="chip${x.k==='lo'?' lo':''}${cur.sel.includes(x.k)?' on':''}" data-k="${x.k}" aria-pressed="${cur.sel.includes(x.k)}">${esc(x.short)}</button>`;
     // binnen: alleen de blokjes van de binnen-items (en Let op), buiten de rest; zonder kant alles
     const kantOk=x=>!ph.sectie||cur.sel.includes(x.k)||x.k==='lo'||BEIDE.has(x.bij||x.k)||(ph.sectie==='binnen')===BINNEN.has(x.bij||x.k);
-    const an=ph.ann||{},heeft=t=>t==='mantel'?!!(an.mantel&&an.mantel.length>1):((an.syms||[]).some(x=>x.t===t));
+    const an=ph.ann||{},heeft=t=>t==='mantel'?heeftLijn(an,'mantel'):((an.syms||[]).some(x=>x.t===t));
     // de zin staat bovenaan in de kaart, de blokjes eronder
     box.innerHTML=`<div class="cap${cur.text?'':' empty'}" id="vCapTxt">${esc(cur.text)||'Nog geen bijschrift. Veeg een pijl of tik een blokje.'}</div>
       ${same?`<div class="same">Zelfde als vorige foto. Iets toevoegen?</div>`:''}

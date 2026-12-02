@@ -2,7 +2,8 @@
    Annotaties zijn data en worden niet in de foto gebrand. Eenheden lopen over de foto:
    liggend 400 x 300, staand 300 x 400. Zo blijven lijndiktes en symbolen even groot.
    ann = { orient:'liggend'|'staand', arrow:[[x,y],...], poly:{body:[[x,y],...],head:[[x,y],...]},
-           buis:[[x,y],...], syms:[{t,x,y,label,s}] }   s = optionele grootte (1 = normaal) */
+           buis:[[x,y],...], syms:[{t,x,y,label,s}] }   s = optionele grootte (1 = normaal)
+   Meer lijnen van dezelfde soort: lijnen:[{t:'arrow'|'buis'|'mantel', p:[[x,y],...]}] */
 (function(){
   const C={green:'#2BB24C',red:'#D7261E',teal:'#0E7C86',yellow:'#F2D024',brown:'#8B2E16',label:'#C62828',letop:'#F2B705',dark:'#1a1a1a',white:'#ffffff'};
   const NS='http://www.w3.org/2000/svg';
@@ -84,7 +85,9 @@
   /* SVG-tekst van de annotaties. schaal maakt lijnen en symbolen dikker of dunner (standaard 1). */
   function svgString(ann,schaal){
     const k=schaal||1,[W,H]=size(ann),a=ann||{};
-    const body=mantelSvg(a.mantel,k)+buisSvg(a.buis,k)+polySvg(a.poly,k)+arrowSvg(a.arrow,k)+(a.syms||[]).map(s=>symSvg(s,k)).join('');
+    const extra=t=>(a.lijnen||[]).filter(l=>l&&l.t===t).map(l=>l.p);
+    const body=[a.mantel,...extra('mantel')].map(P=>mantelSvg(P,k)).join('')+[a.buis,...extra('buis')].map(P=>buisSvg(P,k)).join('')+polySvg(a.poly,k)
+      +[a.arrow,...extra('arrow')].map(P=>arrowSvg(P,k)).join('')+(a.syms||[]).map(s=>symSvg(s,k)).join('');
     return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="none">${body}</svg>`;
   }
   /* Tekent de legenda in een bestaande <svg> of in een <div> (daar komt een <svg> in, over de hele div). */
@@ -140,7 +143,7 @@
   function mini(a,w,h,k){return svgString({orient:'liggend',...a},k||.8).replace(/viewBox="[^"]*" width="\d+" height="\d+"/,`viewBox="0 0 90 36" width="${w||90}" height="${h||36}"`);}
   function legendaItems(){return LEG.map(([naam,a])=>({naam,svg:mini(a)}));}
   /* kleine tegel (img met object-fit:cover): legenda erover, op dezelfde manier bijgesneden, onder het nummertje */
-  function thumb(el,ann){if(!el||!ann)return;const a=ann,leeg=!(a.arrow||a.buis||a.mantel||a.poly||(a.syms&&a.syms.length));
+  function thumb(el,ann){if(!el||!ann)return;const a=ann,leeg=!(a.arrow||a.buis||a.mantel||a.poly||(a.syms&&a.syms.length)||(a.lijnen&&a.lijnen.length));
     const oud=el.querySelector(':scope > svg.legend');if(leeg){if(oud)oud.remove();return;}
     const svg=render(el,ann,1.3);svg.setAttribute('preserveAspectRatio','xMidYMid slice');
     const img=el.querySelector(':scope > img');if(img&&img.nextSibling!==svg)el.insertBefore(svg,img.nextSibling);}
