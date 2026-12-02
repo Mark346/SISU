@@ -215,13 +215,13 @@ function bind(){
   document.querySelectorAll('[data-kaart]').forEach(b=>b.onclick=()=>KaartTrace.open(S,opnieuw));
   document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>Gegevens.open(S,{filter:'alles',sectie:b.dataset.sec,onClose:opnieuw}));
   /* nieuwe foto: camera direct in de klik, je blijft in de afronding */
-  const neem=(sx,na)=>Camera.take({}).then(async r=>{if(!r||!r.blob)return;
+  const neem=(sx,na,gal)=>Camera.take({galerij:!!gal}).then(async r=>{if(!r||!r.blob)return;
     const p=await Store.photos.put({surveyId:S.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:S.variant||'veeg',status:'ok',sectie:sx});
     if(window.OneDrive&&r.orig)try{OneDrive.bewaarOrigineel(r.orig,{survey:S,foto:p});}catch(e){}
     if(na)await na(p);await opnieuw();edit(p.id);}).catch(()=>msg('Foto maken lukte niet'));
   /* kast en plattegrond: maken of kiezen zoals bij de uitvoering (foto bij binnen, plus de afbeelding) */
-  const bijl=k=>sx=>neem('binnen',async p=>{S.bijlagen={...(S.bijlagen||{}),[k]:await Velden.kopie(p.blob)};S.bijlageBron={...(S.bijlageBron||{}),[k]:p.id};if(k==='afw_foto')S.kastGevraagd=true;
-    if(Velden.waarde(S,k)==='nvt')Velden.zet(S,k,'');await Store.surveys.put(S);});
+  const bijl=k=>gal=>neem('binnen',async p=>{S.bijlagen={...(S.bijlagen||{}),[k]:await Velden.kopie(p.blob)};S.bijlageBron={...(S.bijlageBron||{}),[k]:p.id};if(k==='afw_foto')S.kastGevraagd=true;
+    if(Velden.waarde(S,k)==='nvt')Velden.zet(S,k,'');await Store.surveys.put(S);},gal);
   const rolOpen=f=>Gegevens.rolBlad(S,f,{open:p=>edit(p.id),klaar:opnieuw,maak:()=>neem(f.sectie,async p=>{await Gegevens.zetRol(p,f.rol,await Store.photos.bySurvey(S.id,true));})});
   document.querySelectorAll('[data-rol]').forEach(b=>b.onclick=()=>rolOpen(VF(b.dataset.rol)));
   document.querySelectorAll('[data-rolw]').forEach(b=>b.onclick=async()=>{const f=VF(b.dataset.rolw),p=P.find(q=>q.rol===f.rol&&q.status!=='vervallen');if(p){delete p.rol;await Store.photos.put(p);}await laadFotos();rolOpen(f);});
