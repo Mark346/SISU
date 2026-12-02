@@ -74,10 +74,14 @@
 .sdlgb h3{margin:0 0 8px;font-size:1.25rem}.sdlgb p{margin:0 0 18px;color:var(--mute,#9aa1ab)}
 .sdlgk{display:flex;gap:10px}.sdlgk .btn{flex:1}.sdlgb .sdlgrood{background:var(--red,#dc2626);border-color:var(--red,#dc2626);color:#fff}
 .stoast:not([hidden]){display:flex;align-items:center;gap:4px}.stoast .stk{white-space:nowrap;margin-left:8px;border:0;background:none;color:var(--toast-link);font:inherit;font-weight:800;text-decoration:underline;min-height:32px}
-.sui .sfold{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin-top:14px;border:1px solid var(--line);border-radius:var(--r-pill);background:transparent;color:var(--ink);font-size:1rem;font-weight:600;padding:0 18px;cursor:pointer;text-align:left}
-.sui .sfold .n{flex:1;min-width:0;color:var(--mute);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sui .sfold{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:18px;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:.8125rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:0 2px;cursor:pointer;text-align:left}
+.sui .sfold .dot{flex:none;width:10px;height:10px;border-radius:50%}
+.sui .sfold small{margin-left:6px;font-size:.8125rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--mute)}
+.sui .sfold .fc{flex:none;min-width:24px;height:22px;padding:0 7px;border-radius:11px;background:var(--card);border:1px solid var(--line);font-size:.75rem;font-weight:800;letter-spacing:0;display:inline-flex;align-items:center;justify-content:center}
+.sui .sfold .fln{flex:1;min-width:12px;height:1px;background:var(--line)}
+.sui .sfold svg{color:var(--mute)}
 .sui .sfold svg{flex:none;transition:transform .15s}.sui .sfold[aria-expanded="true"] svg{transform:rotate(90deg)}
-.sui .sfold+.surv{margin-top:10px}
+.sui .sfold+.surv{margin-top:4px}
 .sui .sdone{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .sui .sdone .sh b{display:block;font-size:1.125rem;font-weight:600;line-height:1.2}
 .sui .sdone .sb{display:flex;gap:8px;margin-top:10px}.sui .sdone .sb .btn{flex:1;min-height:48px;padding:0 8px}
@@ -212,7 +216,8 @@
       return `<span class="sst"><i class="dot" style="background:${kl(m.kleur)}"></i><span>${onv?`<span class="wrn">Klaar · ${vo.mist.length} open</span>`:esc(m.naam)} · ${esc(relD(x.datum))}${x.variant&&x.variant!==cfg.variant?' · gemaakt in '+esc(NAMEN[x.variant]||x.variant):''}</span></span>`;};
     const typB=x=>{const v=cfg.typeKiezen&&x.velden&&x.velden.type_aansluiting;return v==='OFFNET'||v==='ONNET'?`<em class="styb ${v==='ONNET'?'on':''}">${v}</em>`:'';};
     const docr=x=>{const v=Velden.voortgang(x,fotos[x.id],'uit');return `<span class="sdoc">Gegevens ${v.klaar}/${v.totaal}</span>`;};
-    const fold=(id,open,label,lijst,kleur)=>`<button class="sfold" id="${id}" aria-expanded="${open}"><i class="dot" style="background:${kl(kleur)}"></i>${label}<span class="n">· ${lijst.length===1?esc(lijst[0].adres||'zonder adres'):lijst.length+' schouwen'}</span>${ICO.pijl}</button>`;
+    // groepskop: bolletje, naam (+ toevoeging), aantal, lijn, pijl
+    const fold=(id,open,naam,bij,lijst,kleur)=>`<button class="sfold" id="${id}" aria-expanded="${open}" aria-label="${esc(naam)}${bij?' ('+esc(bij)+')':''}, ${lijst.length} ${lijst.length===1?'schouw':'schouwen'}"><i class="dot" style="background:${kl(kleur)}"></i><span>${esc(naam)}${bij?`<small>${esc(bij)}</small>`:''}</span><span class="fc">${lijst.length}</span><span class="fln"></span>${ICO.pijl}</button>`;
     const kaart=(x,knoppen)=>`<div class="sdone"><div class="sh"><b>${esc(x.adres||'zonder adres')}</b>${sst(x)}</div>${knoppen}</div>`;
     const pafMenu=!!(window.Paf&&cfg.typeKiezen);
     main.innerHTML=`
@@ -233,12 +238,12 @@
        ${pafMenu?'</div></details>':''}
      </div>
      ${open.length?[['foldU','uitwerking',showUit],['foldF','afronding',showAfr]].map(([fid,sid,toon])=>{const L=open.filter(x=>st(x)===sid),m=Velden.statusMeta(sid);if(!L.length)return'';
-         return fold(fid,toon,esc(m.naam),L,m.kleur)+(toon?`<div class="surv">${L.map(x=>`<button class="sv" data-id="${esc(x.id)}"><span><span class="svt"><b>${esc(x.adres||'zonder adres')}</b>${typB(x)}</span>${sst(x)}${docr(x)}</span><span class="go">${ICO.pijl}</span></button>`).join('')}</div>`:'');}).join('')
+         return fold(fid,toon,m.kort||m.naam,m.bij,L,m.kleur)+(toon?`<div class="surv">${L.map(x=>`<button class="sv" data-id="${esc(x.id)}"><span><span class="svt"><b>${esc(x.adres||'zonder adres')}</b>${typB(x)}</span>${sst(x)}${docr(x)}</span><span class="go">${ICO.pijl}</span></button>`).join('')}</div>`:'');}).join('')
        :(all.length?'<p class="sleeg">Niets bezig. Tik op Nieuwe schouw om te beginnen.</p>':'')}
-     ${done.length?fold('fold',showDone,'Klaar',done,'var(--st-klaar)')+(showDone?`<div class="surv">${done.map(x=>kaart(x,`
+     ${done.length?fold('fold',showDone,'Klaar','',done,'var(--st-klaar)')+(showDone?`<div class="surv">${done.map(x=>kaart(x,`
          <div class="sb"><a class="btn pri" href="shared/document.html?survey=${encodeURIComponent(x.id)}">Document</a><button class="btn" data-share="${esc(x.id)}">Delen (PDF)</button></div>
          <div class="sb"><button class="btn" data-open="${esc(x.id)}">Openen</button><button class="btn" data-arch="${esc(x.id)}">Archiveren</button></div>`)).join('')}</div>`:''):''}
-     ${arch.length?fold('foldA',showArch,`Gearchiveerd (${arch.length})`,arch,'var(--st-archief)')+(showArch?`<div class="surv">${arch.map(x=>kaart(x,`
+     ${arch.length?fold('foldA',showArch,'Gearchiveerd','',arch,'var(--st-archief)')+(showArch?`<div class="surv">${arch.map(x=>kaart(x,`
          <div class="sb"><a class="btn" href="shared/document.html?survey=${encodeURIComponent(x.id)}">Document</a><button class="btn" data-share="${esc(x.id)}">Delen (PDF)</button></div>
          <div class="sb"><button class="btn" data-unarch="${esc(x.id)}">Terugzetten</button></div>`)).join('')}</div>`:''):''}
      ${cfg.startExtra||''}`;
