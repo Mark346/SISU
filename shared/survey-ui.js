@@ -494,7 +494,6 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
      <div class="gin"><button class="gopt" id="kMeer" aria-expanded="false"><span>Gegevens kast${kOpen?` · ${kOpen} open`:' · ✓'}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
      <div id="kVeld" class="kveld" hidden></div></div>`:''}
      ${kast?`<h2 class="opth">Optioneel</h2><button class="rolk" id="pSlot"><span class="rt"${pp?` data-pid="${esc(pp.id)}"`:''}>${pb?`<img src="${pu}" alt="">`:`<i class="uitr opt" aria-hidden="true">+</i>`}</span><span class="rn"><b>Plattegrond</b><small>${pp?'✓ Gemaakt · tik om te bewerken':pb?'✓ Foto van de plattegrond':'Bijv. de plattegrond met vluchtroutes'}</small></span>${ICO.pijl}</button>`:''}
-     ${x==='buiten'&&window.KaartTrace&&(s.velden||{}).type_aansluiting==='OFFNET'?`<h2>Kaart met tracé</h2><div class="skaart">${KaartTrace.html(s)}</div>`:''}
      <div class="fhead"><h2>Foto's tracé ${x}</h2>${Lov.length?`<span>${Lov.filter(p=>p.status!=='vervallen').length} in document</span>`:''}</div>
      <div class="sacts" style="margin-bottom:4px">${pri?`<button class="btn pri" id="fCam" style="flex:1;width:100%">${ICO.camera}${esc(pri.label)}</button>`:''}</div>
      <button class="slink" id="fKies" type="button" style="margin:0 auto 12px">Kies al gemaakte foto</button>
@@ -513,6 +512,7 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
        <div class="r"><div class="l">Invoeringen<small>${esc(cfg.invoerUitleg||'Telt de app.')}</small></div><span class="v" id="ti">${esc(T.invoeringen||0)}</span></div>
        <div class="r"><div class="l">Boringen/persingen</div><button class="step" id="bm" aria-label="Eén minder">−</button><span class="v" id="tb">${esc(T.boringen||0)}</span><button class="step" id="bp" aria-label="Eén meer">+</button></div></div>`
       :`<div id="bVeld"></div>`}
+     ${x==='buiten'&&window.KaartTrace&&(s.velden||{}).type_aansluiting==='OFFNET'?`<h2>Kaart met tracé</h2><div class="skaart">${KaartTrace.html(s)}</div>`:''}
      <div class="sfoot"><button class="btn pri" id="fTerug">${x==='binnen'?'Binnen':'Buiten'} klaar</button></div>`;
     window.scrollTo(0,0);
     // camera direct in de tik openen (iOS opent hem niet meer na een await), daarna pas opslaan
