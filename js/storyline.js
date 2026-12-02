@@ -265,8 +265,8 @@ async function del(pid){
 }
 async function toggleVv(pid){const p=P.find(x=>x.id===pid);if(!p)return;p.status=p.status==='vervallen'?'ok':'vervallen';await Store.photos.put(p);await recount();render();msg(p.status==='vervallen'?'Foto vervalt: niet in het document.':'Foto teruggezet.');}
 function edit(pid){
-  const p=P.find(x=>x.id===pid);if(!p)return;if(p.status==='vervallen'){msg('Zet de foto eerst terug om hem te bewerken.');return;}
-  Editor.openEditor(p.id,{onClose:async()=>{S=await Store.surveys.get(S.id)||S;await laadFotos();await recount();render();}}).catch(e=>msg('Kon de foto niet openen: '+(e.message||e)));
+  const p=P.find(x=>x.id===pid);if(p&&p.status==='vervallen'){msg('Zet de foto eerst terug om hem te bewerken.');return;} // nieuwe foto: staat misschien nog niet in P
+  Editor.openEditor(pid,{onClose:async()=>{S=await Store.surveys.get(S.id)||S;await laadFotos();await recount();render();}}).catch(e=>msg('Kon de foto niet openen: '+(e.message||e)));
 }
 Gegevens.bron=k=>S&&S.id===k?S:null;
 /* weergave: pc (breed, zoals het document) of mobiel; vanzelf op schermbreedte, met de knop rechtsboven om te wisselen (onthouden) */

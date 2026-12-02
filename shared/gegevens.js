@@ -524,7 +524,7 @@
       if(bijl){s.bijlagen={...(s.bijlagen||{}),[f.k]:await Velden.kopie(c.blob)};s.bijlageBron={...(s.bijlageBron||{}),[f.k]:c.id};if(f.k==='afw_foto')s.kastGevraagd=true;
         if(Velden.waarde(s,f.k)==='nvt')Velden.zet(s,f.k,'');await Store.surveys.put(s);}
       else await zetRol(c,f.rol,alle.concat([c]));
-      dicht(true);});
+      dicht(true);if(o.open)o.open(c);}); // meteen bewerken: pijlen en items erop zetten
   }
   /* "Kies al gemaakte foto": alle foto's van deze kant (ook de extra foto's) zonder pijlen tonen; de gekozen foto wordt een
      nieuwe, lege tracéfoto (kopie van de foto, zonder pijlen of items). o.klaar(nieuweFoto) opent hem daarna in de editor. */
