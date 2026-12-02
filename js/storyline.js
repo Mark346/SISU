@@ -21,12 +21,12 @@ async function load(){
   S=await Store.surveys.get(id);if(!S){$('doc').innerHTML='<p class="note">Deze schouw is niet gevonden.</p>';$('make').disabled=true;return;}
   $('back').href='../'+(PAGE[S.variant]||'index.html')+'?survey='+encodeURIComponent(S.id);
   P=(await Store.photos.bySurvey(S.id,true)).filter(p=>!p.extra);
-  // naar afronding = status Afronding (vanaf Uitwerking, als er foto's zijn)
+  // naar afronding = status Afronding (vanaf Uitvoering)
   let ch=Velden.migreer(S);if(await Velden.herstelBlobs(S,P))ch=true;if(Velden.adresNaam(S))ch=true;if(window.KaartTrace&&KaartTrace.migreer(S))ch=true;
   for(const p of Velden.onnetFix(S,P)){await Store.photos.put(p);ch=true;} // ONNET: geen buiten tracé
   if(S.status==='archief'&&S.gearchiveerd==null){S.gearchiveerd=true;ch=true;}
   const cur=Velden.statusOf(S);if(S.status!==cur){S.status=cur;ch=true;}
-  if(cur==='uitwerking'&&P.some(p=>p.status!=='vervallen')){S.status='afronding';if(!S.eersteFoto)S.eersteFoto=new Date().toISOString();ch=true;}
+  if(cur==='uitwerking'){S.status='afronding';if(!S.eersteFoto)S.eersteFoto=new Date().toISOString();ch=true;}
   if(ch)await Velden.bewaar(S);
   // terug: naar de schouw (in de variant waarin hij gemaakt is)
   $('back').href='../index.html'+'?survey='+encodeURIComponent(S.id);
@@ -157,9 +157,9 @@ function bind(){
   document.querySelectorAll('[data-tx]').forEach(t=>{let tm=null;t.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>saveText(+t.dataset.tx,t.value),400);};t.onblur=()=>{clearTimeout(tm);saveText(+t.dataset.tx,t.value);};});
   document.querySelectorAll('[data-tel]').forEach(i=>i.onchange=async()=>{const v=parseFloat(i.value.replace(',','.'));S.tellers={...S.tellers,[i.dataset.tel]:isFinite(v)?v:0};await Store.surveys.put(S);msg('Opgeslagen');render();});
   document.querySelectorAll('[data-bor]').forEach(b=>b.onclick=async()=>{const n=Math.max(0,((S.tellers||{}).boringen||0)+(+b.dataset.bor));S.tellers={...S.tellers,boringen:n};await Store.surveys.put(S);render();});
-  // hoofdknop: compleet = "Document maken", anders "Toch afronden (X open)"
+  // hoofdknop: compleet = "Document maken", anders "Klaar (nog X open)"
   const vo=Velden.voortgang(S,P,'uit');
-  $('make').textContent=Velden.statusOf(S)!=='klaar'&&vo.mist.length?`Toch afronden (${vo.mist.length} open)`:'Document maken';
+  $('make').textContent=Velden.statusOf(S)!=='klaar'&&vo.mist.length?`Klaar (nog ${vo.mist.length} open)`:'Document maken';
 }
 async function saveText(i,v){
   const p=P[i];if(!p||(p.bijschrift||'')===v)return;
@@ -198,7 +198,7 @@ $('make').onclick=async()=>{
   const vo=Velden.voortgang(S,P,'uit');
   if(vo.mist.length){
     if(Velden.statusOf(S)!=='klaar'){
-      const k=await Gegevens.vraag(`Toch afronden met ${vo.mist.length} open?`,'Nog niet ingevuld: '+vo.mist.slice(0,8).map(f=>f.kort||f.l).join(', ')+(vo.mist.length>8?' en '+(vo.mist.length-8)+' meer':'')+'. Je kunt het daarna nog aanvullen.',[['toch','Toch afronden','pri'],['terug','Terug','']]);
+      const k=await Gegevens.vraag(`Op klaar zetten met nog ${vo.mist.length} open?`,'Nog niet ingevuld: '+vo.mist.slice(0,8).map(f=>f.kort||f.l).join(', ')+(vo.mist.length>8?' en '+(vo.mist.length-8)+' meer':'')+'. Je kunt het daarna nog aanvullen.',[['toch','Toch op klaar','pri'],['terug','Terug','']]);
       if(k!=='toch')return;}
     S.onvolledig={op:new Date().toISOString(),mist:vo.mist.map(f=>f.l)};
   }else delete S.onvolledig;
