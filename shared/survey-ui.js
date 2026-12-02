@@ -151,7 +151,8 @@
 .sui .rolk.wrn{border-color:var(--warn)}
 .sui .rolk .rt{flex:none;width:72px;height:54px;border-radius:10px;overflow:hidden;background:var(--well);display:grid;place-items:center}
 .sui .rolk .rt img{width:100%;height:100%;object-fit:cover;display:block}
-.sui .rolk .rn{flex:1;min-width:0}.sui .rolk .rn b{display:block;font-size:1rem}.sui .rolk .rn small{display:block;color:var(--mute);font-size:0.875rem;margin-top:2px}
+.sui .rolk .rn{flex:1;min-width:0}.sui .rolk .rn b{display:block;font-size:1rem}
+html .sui .skaart .plt b{font-size:1rem}html .sui .skaart .plv{min-height:72px;padding:8px 12px}.sui .rolk .rn small{display:block;color:var(--mute);font-size:0.875rem;margin-top:2px}
 .sui .rolk>svg{flex:none;color:var(--mute)}
 .sui .uitr{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--warn);color:#1a1400;font-style:normal;font-weight:900;font-size:1.25rem}
 .sui .kleeg{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 12px;border-radius:12px;background:var(--well);color:var(--mute);font-weight:600}
@@ -344,8 +345,7 @@
     let kaart='';
     if(cur==='klaar'){const vo=Velden.voortgang(s,ph,'uit');
       if(vo.mist.length)kaart=`<div class="snext wrn"><div class="t"><b>Klaar · ${vo.mist.length} open</b><small>Gegevens ${vo.klaar} van ${vo.totaal} compleet</small></div><a class="btn" href="shared/storyline.html?survey=${encodeURIComponent(s.id)}">Aanvullen</a></div>`;}
-    const kaartT=cfg.fotoVakken&&window.KaartTrace&&(s.velden||{}).type_aansluiting==='OFFNET'?KaartTrace.html(s):'';
-    if(cfg.fotoVakken)kaart+=`<div class="stodo">${Gegevens.vakkenHtml(s,ph,cur==='afronding'?'uit':undefined,{naBuiten:kaartT})}</div>`;
+    if(cfg.fotoVakken)kaart+=`<div class="stodo">${Gegevens.vakkenHtml(s,ph,cur==='afronding'?'uit':undefined)}</div>`;
     else if(cur!=='klaar'){kaart=`<div class="stodo">${Gegevens.todoHtml(s,ph,cur==='afronding'?'uit':undefined)}</div>`;}
     if(cur!=='klaar'&&!cfg.fotoVakken){
       if(cur==='afronding'){const vo=Velden.voortgang(s,ph,'uit');kaart+=`<div class="snext"><div class="t"><b>Gegevens ${vo.klaar} van ${vo.totaal} compleet</b></div><a class="btn pri" href="shared/storyline.html?survey=${encodeURIComponent(s.id)}">Naar afronding</a></div>`;}}
@@ -494,6 +494,7 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
      <div class="gin"><button class="gopt" id="kMeer" aria-expanded="false"><span>Gegevens kast${kOpen?` · ${kOpen} open`:' · ✓'}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
      <div id="kVeld" class="kveld" hidden></div></div>`:''}
      ${kast?`<h2 class="opth">Optioneel</h2><button class="rolk" id="pSlot"><span class="rt"${pp?` data-pid="${esc(pp.id)}"`:''}>${pb?`<img src="${pu}" alt="">`:`<i class="uitr opt" aria-hidden="true">+</i>`}</span><span class="rn"><b>Plattegrond</b><small>${pp?'✓ Gemaakt · tik om te bewerken':pb?'✓ Foto van de plattegrond':'Bijv. de plattegrond met vluchtroutes'}</small></span>${ICO.pijl}</button>`:''}
+     ${x==='buiten'&&window.KaartTrace&&(s.velden||{}).type_aansluiting==='OFFNET'?`<h2>Kaart met tracé</h2><div class="skaart">${KaartTrace.html(s)}</div>`:''}
      <div class="fhead"><h2>Foto's tracé ${x}</h2>${Lov.length?`<span>${Lov.filter(p=>p.status!=='vervallen').length} in document</span>`:''}</div>
      <div class="sacts" style="margin-bottom:4px">${pri?`<button class="btn pri" id="fCam" style="flex:1;width:100%">${ICO.camera}${esc(pri.label)}</button>`:''}</div>
      <button class="slink" id="fKies" type="button" style="margin:0 auto 12px">Kies al gemaakte foto</button>
@@ -524,6 +525,7 @@ if(!window.Legend||!Legend.thumb)return;root.querySelectorAll('.th[data-id],.rt[
       const p=await Store.photos.put({surveyId:s.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:'veeg',status:'vervallen',extra:true,sectie:x});
       if(window.OneDrive)OneDrive.bewaarOrigineel(r.orig,{survey:s,foto:p});toast('Extra foto bewaard');show(survey);}).catch(()=>toast('Foto maken lukte niet'));
     $('eCam').onclick=()=>extra(false);
+    if(window.KaartTrace)KaartTrace.bind(main,s,()=>show(survey));
     tegels(main,ph);
     main.querySelectorAll('.th.ex').forEach(b=>Editor.stripBind(b,b.dataset.id,id=>cfg.openFoto(survey,id),()=>{const p=ph.find(q=>q.id===b.dataset.id);return p&&{...p,status:'ok'};},()=>{},
       async(p,s)=>{toast('Foto verwijderd');show(s);}));

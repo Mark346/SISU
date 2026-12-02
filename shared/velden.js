@@ -254,7 +254,7 @@
       (f.t==='foto'||f.t==='fotos'?ft:info).push(f);});
     return{info,fotos:ft};}
   /* vakken op het schouwscherm: informatie, foto's buiten (tracé buiten) en foto's binnen (binnen tracé + afwerkpunt/kast) */
-  const vak=f=>f.k==='trace_geo'?'kaart':f.s==='buiten'?'buiten':(f.s==='binnen'||f.s==='afw')?'binnen':'info';
+  const vak=f=>f.k==='trace_geo'?'buiten':f.s==='buiten'?'buiten':(f.s==='binnen'||f.s==='afw')?'binnen':'info';
   const VAK_SECTIES={buiten:['buiten'],binnen:['binnen','afw']};
   function vakken(s,fotos,kant){const c=cfg(),o={info:[],buiten:[],binnen:[],kaart:[]};
     VELDEN.forEach(f=>{if(f.schakel||f.t==='legenda'||!actief(s,f)||verborgen(s,f)||!nodig(c,f,kant)||gevuld(s,f,fotos))return;o[vak(f)].push(f);});
