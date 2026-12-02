@@ -167,7 +167,7 @@
 .stoast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);font-weight:700;padding:12px 18px;border-radius:14px;max-width:92vw;box-shadow:0 8px 24px #000a}`;
   let wachtRol=null;const neemRol=()=>{const r=wachtRol;wachtRol=null;return r;}; // verplichte foto die met de camera gemaakt wordt
   const uf=p=>urls[p.id]||(urls[p.id]=URL.createObjectURL(p.blob)); // foto-adres, zo nodig alsnog maken
-  let cfg=null,survey=null,urls={},main=null,showDone=false,showArch=false,newOpen=false,view=null; // view: null = schouw, 'buiten'/'binnen' = fotoscherm
+  let cfg=null,survey=null,urls={},main=null,showDone=false,showArch=false,showUit=true,showAfr=true,newOpen=false,view=null; // view: null = schouw, 'buiten'/'binnen' = fotoscherm
   /* "vandaag", "gisteren", "24 nov" of "24 nov 2025" */
   function relD(d){if(!d)return'';const t=new Date(d),n=new Date();if(isNaN(t))return'';
     const dag=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),v=Math.round((dag(n)-dag(t))/864e5);
@@ -232,7 +232,8 @@
        <div class="row">${all.length?'<button class="btn" id="cancel">Annuleren</button>':''}<button class="btn pri" id="go" style="flex:1.4">Start schouw</button></div>
        ${pafMenu?'</div></details>':''}
      </div>
-     ${open.length?`<div class="surv">${open.map(x=>`<button class="sv" data-id="${esc(x.id)}"><span><span class="svt"><b>${esc(x.adres||'zonder adres')}</b>${typB(x)}</span>${sst(x)}${docr(x)}</span><span class="go">${ICO.pijl}</span></button>`).join('')}</div>`
+     ${open.length?[['foldU','uitwerking',showUit],['foldF','afronding',showAfr]].map(([fid,sid,toon])=>{const L=open.filter(x=>st(x)===sid),m=Velden.statusMeta(sid);if(!L.length)return'';
+         return fold(fid,toon,esc(m.naam),L,m.kleur)+(toon?`<div class="surv">${L.map(x=>`<button class="sv" data-id="${esc(x.id)}"><span><span class="svt"><b>${esc(x.adres||'zonder adres')}</b>${typB(x)}</span>${sst(x)}${docr(x)}</span><span class="go">${ICO.pijl}</span></button>`).join('')}</div>`:'');}).join('')
        :(all.length?'<p class="sleeg">Niets bezig. Tik op Nieuwe schouw om te beginnen.</p>':'')}
      ${done.length?fold('fold',showDone,'Klaar',done,'var(--st-klaar)')+(showDone?`<div class="surv">${done.map(x=>kaart(x,`
          <div class="sb"><a class="btn pri" href="shared/document.html?survey=${encodeURIComponent(x.id)}">Document</a><button class="btn" data-share="${esc(x.id)}">Delen (PDF)</button></div>
@@ -248,6 +249,8 @@
     main.querySelectorAll('[data-arch]').forEach(b=>b.onclick=async()=>{const x=await Store.surveys.get(b.dataset.arch);x.gearchiveerd=true;x.status=Velden.statusOf(x);await Store.surveys.put(x);toast('Gearchiveerd');start();});
     main.querySelectorAll('[data-unarch]').forEach(b=>b.onclick=async()=>{const x=await Store.surveys.get(b.dataset.unarch);x.gearchiveerd=false;x.status=Velden.statusOf(x);await Store.surveys.put(x);toast(x.status==='klaar'?'Terug bij Klaar':'Teruggezet');start();});
     main.querySelectorAll('[data-share]').forEach(b=>{if(window.PdfDoc)PdfDoc.bindShare(b,b.dataset.share,toast);else b.hidden=true;});
+    if($('foldU'))$('foldU').onclick=()=>{showUit=!showUit;start();};
+    if($('foldF'))$('foldF').onclick=()=>{showAfr=!showAfr;start();};
     if($('fold'))$('fold').onclick=()=>{showDone=!showDone;start();};
     if($('foldA'))$('foldA').onclick=()=>{showArch=!showArch;start();};
     // Nieuwe schouw: de knop klapt het adresblok open (geen los blad onderin: op de iPhone schuift het toetsenbord daar overheen)
