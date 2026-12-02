@@ -242,7 +242,9 @@
          <div class="sb"><button class="btn" data-unarch="${esc(x.id)}">Terugzetten</button></div>`)).join('')}</div>`:''):''}
      ${cfg.startExtra||''}`;
     if(window.Sync&&Sync.teken)Sync.teken();
-    main.querySelectorAll('.sv,[data-open]').forEach(b=>b.onclick=async()=>openSchouw(await Store.surveys.get(b.dataset.id||b.dataset.open)));
+    main.querySelectorAll('.sv,[data-open]').forEach(b=>b.onclick=async()=>{const x=await Store.surveys.get(b.dataset.id||b.dataset.open);
+      if(b.classList.contains('sv')&&x&&Velden.statusOf(x)==='afronding'&&cfg.fotoVakken){location.href='shared/storyline.html?survey='+encodeURIComponent(x.id);return;} // in afronding: direct naar de afronding
+      openSchouw(x);});
     main.querySelectorAll('[data-arch]').forEach(b=>b.onclick=async()=>{const x=await Store.surveys.get(b.dataset.arch);x.gearchiveerd=true;x.status=Velden.statusOf(x);await Store.surveys.put(x);toast('Gearchiveerd');start();});
     main.querySelectorAll('[data-unarch]').forEach(b=>b.onclick=async()=>{const x=await Store.surveys.get(b.dataset.unarch);x.gearchiveerd=false;x.status=Velden.statusOf(x);await Store.surveys.put(x);toast(x.status==='klaar'?'Terug bij Klaar':'Teruggezet');start();});
     main.querySelectorAll('[data-share]').forEach(b=>{if(window.PdfDoc)PdfDoc.bindShare(b,b.dataset.share,toast);else b.hidden=true;});

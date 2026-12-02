@@ -13,7 +13,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
-<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="base.css?v=128">
 <style>
 .ctl{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .ctl select{flex:1 1 100%;width:100%;min-width:0;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
@@ -55,7 +55,7 @@
 </style>
 </head>
 <body>
-<header class="bar"><a class="back" id="dBack" href="../index.html">‹ Hoofdmenu</a><h1>Zo komt het in het document</h1></header>
+<header class="bar"><a class="bhome" href="../index.html" aria-label="Naar home" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><a class="back" id="dBack" href="../index.html">‹ Hoofdmenu</a><h1>Zo komt het in het document</h1></header>
 <main class="page">
   <div class="ctl">
     <select id="sel" aria-label="Kies een schouw"></select>
@@ -67,16 +67,16 @@
   <article class="doc" id="doc"></article>
 </main>
 <script src="vendor/supabase/supabase.js"></script>
-<script src="online.js?v=127"></script>
+<script src="online.js?v=128"></script>
 <script src="store.js"></script>
 <script src="blobveilig.js"></script>
 <script src="legend.js"></script>
 <script src="velden.js"></script>
 <script src="docmodel.js"></script>
 <script src="pdfdoc.js"></script>
-<script src="onedrive.js?v=127"></script>
+<script src="onedrive.js?v=128"></script>
 <script src="versie.js"></script>
-<script src="feedback.js?v=127"></script>
+<script src="feedback.js?v=128"></script>
 <script src="../js/document.js"></script>
 <script src="../js/document-terug.js"></script>
 </body>

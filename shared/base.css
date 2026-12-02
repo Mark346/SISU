@@ -114,6 +114,8 @@ a{color:var(--acc)}
 .bar.metband{border-bottom:0;padding-bottom:10px}
 .bar.start .hlogo+h1{font-size:1.375rem}
 /* terugknop als pil (alle schermen) */
+.bhome{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);text-decoration:none}
+.bhome[hidden]{display:none}
 .bpill{flex:none;gap:4px;min-height:44px;padding:0 14px 0 8px;border:1px solid var(--line);border-radius:22px;background:var(--card);font-weight:600;font-size:0.9375rem}
 .btn[disabled]{opacity:.5}
 .note{color:var(--mute);font-size:1rem}

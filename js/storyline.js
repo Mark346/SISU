@@ -186,9 +186,9 @@ Gegevens.bron=k=>S&&S.id===k?S:null;
 /* weergave: pc (breed, zoals het document) of mobiel; vanzelf op schermbreedte, met de knop rechtsboven om te wisselen (onthouden) */
 (()=>{const K='sisu.afronding.weergave',b=$('weerg'),breed=matchMedia('(min-width:900px)');
   const keuze=()=>{try{return localStorage.getItem(K);}catch(e){return null;}};
-  const zet=()=>{const k=keuze(),pc=k?k==='pc':breed.matches;document.body.classList.toggle('pc',pc);
+  const zet=()=>{const k=keuze(),pc=k?k==='pc':breed.matches;document.body.classList.toggle('pcw',pc);
     b.hidden=!breed.matches&&k!=='pc';b.textContent=pc?'Mobiele weergave':'Pc-weergave';b.setAttribute('aria-pressed',String(pc));};
-  b.onclick=()=>{const pc=!document.body.classList.contains('pc');try{localStorage.setItem(K,pc?'pc':'mobiel');}catch(e){}zet();};
+  b.onclick=()=>{const pc=!document.body.classList.contains('pcw');try{localStorage.setItem(K,pc?'pc':'mobiel');}catch(e){}zet();};
   breed.addEventListener('change',zet);zet();})();
 function binnenAan(){const c=Velden.cfg().binnen_fotos;return c.in!=='nee'||c.uit!=='nee';}
 /* Document maken: compleet -> status Klaar en naar het document; niet compleet -> één keer bevestigen, dan Klaar met de lijst wat open is */

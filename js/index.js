@@ -25,7 +25,7 @@ function edit(survey,id){
 }
 SurveyUI.init({
   variant:'veeg',naam:'Veeg & Klik',startTitel:'Zoofi',metersZelf:true,typeKiezen:true,fotoVakken:true,
-  onScreen:w=>{const $=id=>document.getElementById(id),st=w==="start",b=$("hb");b.hidden=st;$("hlogo").hidden=!st;$("hset").hidden=!st;$("hband").hidden=false;$("hbar").classList.toggle("start",st);b.lastChild.textContent=w==="fotos"?"Schouw":"Schouwen";b.onclick=()=>SurveyUI.terug();},
+  onScreen:w=>{const $=id=>document.getElementById(id),st=w==="start",b=$("hb");b.hidden=w!=="fotos";$("hhome").hidden=st;$("hlogo").hidden=!st;$("hset").hidden=!st;$("hband").hidden=false;$("hbar").classList.toggle("start",st);b.lastChild.textContent=w==="fotos"?"Schouw":"Schouwen";b.onclick=()=>SurveyUI.terug();},
   invoerUitleg:"Telt de app: IN-symbolen op geldige foto's.",
   acties:(s,n)=>[{label:`Foto ${n+1} maken`,pri:1,fn:s=>newPhoto(s,false)}], // alleen de camera, niet uit de galerij
   tellen:(s,ph)=>({invoeringen:ph.reduce((n,p)=>n+(((p.ann&&p.ann.syms)||[]).filter(x=>x.t==='dv').length),0)}),

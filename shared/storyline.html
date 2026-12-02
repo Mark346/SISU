@@ -13,7 +13,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
-<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="base.css?v=128">
 <style>
 /* Afronding: de schouw in de vorm van het document (wit papier), op elke regel aan te passen */
 .top{margin:6px 0 12px}
@@ -83,26 +83,26 @@
 .doc .sd{margin:0;color:#777;font-size:13px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .pgrid{display:block}
 /* pc-weergave: breed papier in de verhouding van het document, foto's twee naast elkaar zoals in het document */
-body.pc .page{max-width:1000px}
-body.pc .doc{padding:36px 44px 20px;border-radius:6px;box-shadow:0 2px 18px rgba(0,0,0,.25)}
-body.pc .doc h1{font-size:28px}
-body.pc .doc h2{font-size:21px;margin-top:26px}
-body.pc .dr{min-height:42px;padding:6px 12px}
-body.pc .dr .l{flex-basis:55%}body.pc .dr .v{flex-basis:45%}
-body.pc .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 6px}
-body.pc .pgrid .pc{margin:0;display:flex;flex-direction:column}
-body.pc .pc .ph{background:#f2f2f2}
-body.pc .pc textarea{min-height:60px;font-size:15px}
-body.pc .pc .pa button{min-height:36px;font-size:13px}
-body.pc .pc .pa button.mv{width:36px}
-body.pc .db img{max-height:420px}
-body.pc .gat{min-height:110px}
-body.pc .mk{width:auto;padding:0 22px;min-height:40px}
-body.pc .hint{margin-top:4px}
+body.pcw .page{max-width:1000px}
+body.pcw .doc{padding:36px 44px 20px;border-radius:6px;box-shadow:0 2px 18px rgba(0,0,0,.25)}
+body.pcw .doc h1{font-size:28px}
+body.pcw .doc h2{font-size:21px;margin-top:26px}
+body.pcw .dr{min-height:42px;padding:6px 12px}
+body.pcw .dr .l{flex-basis:55%}body.pcw .dr .v{flex-basis:45%}
+body.pcw .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 6px}
+body.pcw .pgrid .pc{margin:0;display:flex;flex-direction:column}
+body.pcw .pc .ph{background:#f2f2f2}
+body.pcw .pc textarea{min-height:60px;font-size:15px}
+body.pcw .pc .pa button{min-height:36px;font-size:13px}
+body.pcw .pc .pa button.mv{width:36px}
+body.pcw .db img{max-height:420px}
+body.pcw .gat{min-height:110px}
+body.pcw .mk{width:auto;padding:0 22px;min-height:40px}
+body.pcw .hint{margin-top:4px}
 </style>
 </head>
 <body>
-<header class="bar"><a class="back bpill" id="back" href="../index.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Terug</a><h1>Afronding <span class="hsub">(achter pc)</span></h1><button class="bpill wrg" id="weerg" type="button" hidden></button></header>
+<header class="bar"><a class="bhome" href="../index.html" aria-label="Naar home" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><a class="back bpill" id="back" href="../index.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Terug</a><h1>Afronding <span class="hsub">(achter pc)</span></h1><button class="bpill wrg" id="weerg" type="button" hidden></button></header>
 <main class="page">
   <div class="top" id="top"></div>
   <p class="msg" id="msg" role="status"></p>
@@ -115,12 +115,12 @@ body.pc .hint{margin-top:4px}
 <script src="editor.js"></script>
 <script src="velden.js"></script>
 <script src="camera.js"></script>
-<script src="onedrive.js?v=127"></script>
+<script src="onedrive.js?v=128"></script>
 <script src="gegevens.js"></script>
 <script src="paf.js"></script>
 <script src="kaarttrace.js"></script>
 <script src="versie.js"></script>
-<script src="feedback.js?v=127"></script>
+<script src="feedback.js?v=128"></script>
 <script src="../js/storyline.js"></script>
 </body>
 </html>
