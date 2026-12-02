@@ -46,8 +46,7 @@ function render(){
   Object.values(urls).forEach(u=>URL.revokeObjectURL(u));urls={};P.forEach(p=>urls[p.id]=URL.createObjectURL(p.blob));
   const c=Velden.cfg(),vo=Velden.voortgang(S,P,'uit'),nr=nummers(),T=S.tellers||{},on=Velden.onnet(S);
   const binnen=!on&&(c.binnen_fotos.in!=='nee'||c.binnen_fotos.uit!=='nee');
-  $('top').innerHTML=`<div class="adr">${esc(S.adres||'Schouw')}</div>
-    <div class="prog"><span class="${vo.mist.length?'mis':'ok'}">Gegevens ${vo.klaar} van ${vo.totaal} compleet</span><i><b style="width:${vo.pct}%"></b></i></div>
+  $('top').innerHTML=`<div class="prog"><span class="${vo.mist.length?'mis':'ok'}">Gegevens ${vo.klaar} van ${vo.totaal} compleet</span><i><b style="width:${vo.pct}%"></b></i></div>
     ${vo.mist.length?`<button class="btn naar" id="naar">${UIT.replace('class="ui"','class="ui" style="background:var(--warn);color:#1a1400"')}Naar eerste ontbrekende (${vo.mist.length})</button>`:''}
     <p class="hint">Zo komt het in het document. Tik op een regel of foto om aan te passen.</p>`;
   volg=[];open=[];
@@ -71,7 +70,7 @@ function render(){
         case 'foto':{flush();const bp=P.find(p=>p.id===(S.bijlageBron||{})[f.k]&&p.status!=='vervallen'),b=bp?bp.blob:(S.bijlagen||{})[f.k];let u='';if(b){u=URL.createObjectURL(b);urls['b_'+f.k]=u;}
           out+=`<button class="db${mist?' mist':''}" ${f.k==='afw_foto'?'data-kast="1"':f.k==='trace_geo'&&window.KaartTrace?'data-kaart="1"':`data-sec="${Velden.groep(f)}"`}><div class="bl">${lab}</div>${b?(bp&&bp.ann?`<div class="phb" data-bron="${esc(bp.id)}" style="position:relative"><img src="${u}" alt="${lab}" style="display:block;width:100%"></div>`:`<img src="${u}" alt="${lab}">`):v==='nvt'?`<p><b>${esc(f.nvt||'Niet beschikbaar')}</b></p>`:`<div class="gat${mist?'':' stil'}">${mist?'<i class="ui">!</i>':''}${f.k==='trace_geo'&&window.KaartTrace?(mist?'Kaart ontbreekt':'Geen kaart')+' · tik om te importeren':(mist?'Foto ontbreekt':'Geen foto')+' · tik om toe te voegen'}</div>`}${b&&f.k==='trace_geo'&&window.KaartTrace?'<div style="margin-top:6px;font-size:14px;color:#666;font-weight:600">✎ Tik om het tracé aan te passen</div>':''}</button>`;break;}
         case 'fotos':{flush();const L=P.map((p,i)=>({p,i})).filter(x=>(x.p.sectie||'buiten')===f.sectie);
-          out+=L.length?L.map(({p,i})=>kaart(p,i,nr,binnen)).join(''):`<div class="gat${mist?'':' stil'}">${mist?'<i class="ui">!</i>':''}Nog geen foto's ${esc(f.sectie)}</div>`;
+          out+=L.length?`<div class="pgrid">${L.map(({p,i})=>kaart(p,i,nr,binnen)).join('')}</div>`:`<div class="gat${mist?'':' stil'}">${mist?'<i class="ui">!</i>':''}Nog geen foto's ${esc(f.sectie)}</div>`;
           out+=`<button class="mk" data-naar="${f.sectie}">Foto's ${esc(f.sectie)} maken</button>`;break;}
         case 'vg':{flush();const it=(v&&v.items)||{},A=Velden.VG.filter(a=>it[a.id]&&it[a.id].aan);
           out+=`<div class="rows"><button class="dr${mist?' mist':''}" data-sec="vg"><span class="l">${mist?ONT+' · V&amp;G nog niet nagelopen':A.length?`<ul class="vgl">${A.map(a=>`<li>${esc(a.aspect)}</li>`).join('')}</ul>`:'V&amp;G nagelopen: geen bijzonderheden'}</span></button></div>`;break;}
@@ -85,7 +84,7 @@ function render(){
     flush();
     return `<h2><span>${esc(sc.naam)}</span>${mis?`<small>${mis} ontbreekt</small>`:''}</h2>${out}`;
   };
-  $('doc').innerHTML=`<h1>Site survey</h1><p class="sub">${esc(S.adres||'')}${Velden.waarde(S,'datum_survey')?' · '+esc(fmtD(Velden.waarde(S,'datum_survey'))):''}</p>`
+  $('doc').innerHTML=`<p class="sd">Site survey document</p><h1>${esc(S.adres||'Schouw')}</h1><p class="sub">${Velden.waarde(S,'datum_survey')?esc(fmtD(Velden.waarde(S,'datum_survey'))):''}</p>`
     +Velden.SECTIES.map(sectieHtml).join('');
   document.querySelectorAll('.phb[data-bron]').forEach(el=>{const p=P.find(x=>x.id===el.dataset.bron);if(p&&p.ann)Legend.render(el,p.ann);});
   document.querySelectorAll('.pc .ph').forEach(el=>{const p=P[+el.dataset.ed];if(p.ann)Legend.render(el,p.ann);});
@@ -184,6 +183,13 @@ function edit(i){
   Editor.openEditor(p.id,{onClose:async()=>{S=await Store.surveys.get(S.id)||S;P=(await Store.photos.bySurvey(S.id,true)).filter(p=>!p.extra);await recount();render();}}).catch(e=>msg('Kon de foto niet openen: '+(e.message||e)));
 }
 Gegevens.bron=k=>S&&S.id===k?S:null;
+/* weergave: pc (breed, zoals het document) of mobiel; vanzelf op schermbreedte, met de knop rechtsboven om te wisselen (onthouden) */
+(()=>{const K='sisu.afronding.weergave',b=$('weerg'),breed=matchMedia('(min-width:900px)');
+  const keuze=()=>{try{return localStorage.getItem(K);}catch(e){return null;}};
+  const zet=()=>{const k=keuze(),pc=k?k==='pc':breed.matches;document.body.classList.toggle('pc',pc);
+    b.hidden=!breed.matches&&k!=='pc';b.textContent=pc?'Mobiele weergave':'Pc-weergave';b.setAttribute('aria-pressed',String(pc));};
+  b.onclick=()=>{const pc=!document.body.classList.contains('pc');try{localStorage.setItem(K,pc?'pc':'mobiel');}catch(e){}zet();};
+  breed.addEventListener('change',zet);zet();})();
 function binnenAan(){const c=Velden.cfg().binnen_fotos;return c.in!=='nee'||c.uit!=='nee';}
 /* Document maken: compleet -> status Klaar en naar het document; niet compleet -> één keer bevestigen, dan Klaar met de lijst wat open is */
 $('make').onclick=async()=>{
