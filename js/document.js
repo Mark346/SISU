@@ -12,13 +12,15 @@ async function naarOneDrive(handmatig){
   if(!OneDrive.aan('documenten')){if(handmatig)msg('Er is nog geen documentenmap gekozen (Instellingen → Account en beheer → OneDrive).');return;}
   if(!eigenBedrijf(s)){if(handmatig)msg('Deze schouw staat alleen op dit toestel (gemaakt vóór het inloggen) en kan niet naar OneDrive.');return;}
   if(!handmatig&&(s.status!=='klaar'||!s.docVersie||s.odDoc===s.docVersie))return;
-  if(k)k.disabled=true;msg('PDF maken voor OneDrive…');
+  if(k)k.disabled=true;msg('PDF en Word maken voor OneDrive…');
   try{const naam=PdfDoc.fileName(s),blob=await PdfDoc.make(s.id);
     if(!await OneDrive.bewaarDocument(s,blob,naam)){msg('Opslaan in OneDrive lukte niet.');return;}
+    // Word-versie in dezelfde map (lukt die niet, dan gaat de PDF wel gewoon)
+    if(window.WordDoc){try{await OneDrive.bewaarDocument(s,await WordDoc.make(s.id),WordDoc.fileName(s));}catch(e){console.warn('Word maken',e);}}
     const v=await Store.surveys.get(s.id);if(v){v.odDoc=v.docVersie||Date.now();if(!v.docVersie)v.docVersie=v.odDoc;await Store.surveys.put(v);cur.odDoc=v.odDoc;cur.docVersie=v.docVersie;}
     msg('Opslaan in OneDrive…');
     const n=await OneDrive.verwerk().catch(()=>0);
-    msg(n>0?'Opgeslagen in OneDrive: '+naam:'Klaargezet: de PDF gaat naar OneDrive zodra er verbinding is.');}
+    msg(n>0?'Opgeslagen in OneDrive: '+naam+(window.WordDoc?' (en Word)':''):'Klaargezet: de PDF'+(window.WordDoc?' en Word':'')+' gaan naar OneDrive zodra er verbinding is.');}
   catch(e){msg('Opslaan in OneDrive lukte niet: '+(e&&e.message||e));}
   finally{if(k)k.disabled=false;odKnop();}}
 async function fill(){
@@ -56,6 +58,16 @@ $('sel').addEventListener('change',e=>{show(e.target.value);bindPdf();});
 function bindPdf(){const o=$('pdf'),n=o.cloneNode(true);o.replaceWith(n);n.textContent='Delen als PDF';PdfDoc.bindShare(n,$('sel').value,msg);}
 $('print').addEventListener('click',()=>{if(cur&&window.PdfDoc)PdfDoc.noteer(cur.id,'geprint','document');window.print();});
 if($('od'))$('od').addEventListener('click',()=>naarOneDrive(true));
+/* Word-bestand: maken en delen (telefoon) of downloaden; vraagt de telefoon om een nieuwe tik, dan deelt de volgende tik hetzelfde bestand */
+let wordF=null;
+if($('word'))$('word').addEventListener('click',async()=>{const b=$('word');if(b.disabled||!cur||!window.WordDoc)return;
+  if(!wordF||wordF.id!==cur.id){b.disabled=true;b.textContent='Word maken…';
+    try{wordF={id:cur.id,f:await WordDoc.prepare(cur.id)};}catch(e){msg('Word maken lukte niet: '+(e&&e.message||e));wordF=null;}
+    finally{b.disabled=false;b.textContent='Word downloaden';}if(!wordF)return;}
+  const r=await PdfDoc.shareFile(wordF.f);
+  if(r==='opnieuw'){b.textContent='Tik om te delen';return;}
+  b.textContent='Word downloaden';
+  if(r==='gedeeld'||r==='gedownload'){PdfDoc.noteer(cur.id,r,'word');wordF=null;if(r==='gedownload')msg('Word-bestand gedownload');}});
 if(window.OneDrive&&window.Online&&Online.beschikbaar)OneDrive.status().then(odKnop).catch(()=>{});
 fill().then(bindPdf).catch(e=>msg('Kon de opslag niet openen: '+(e&&e.message||e)));
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{});

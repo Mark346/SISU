@@ -66,7 +66,7 @@
   /* PDF van het definitieve document klaarzetten */
   async function bewaarDocument(s,blob,naam){
     try{if(!blob||!s||!aan('documenten')||s.bedrijf!==actief())return false;
-      await zet({bedrijf:s.bedrijf,soort:'documenten',map:await mapVan(s),naam:schoon(String(naam||'Site survey.pdf').replace(/\.pdf$/i,''))+'.pdf',blob});plan();return true;}
+      await zet({bedrijf:s.bedrijf,soort:'documenten',map:await mapVan(s),naam:(n=>schoon(n.replace(/\.(pdf|docx)$/i,''))+(/\.docx$/i.test(n)?'.docx':'.pdf'))(String(naam||'Site survey.pdf')),blob});plan();return true;}
     catch(e){console.warn('OneDrive: document klaarzetten',e);return false;}}
 
   /* versturen: één voor één, oudste eerst; stopt bij geen verbinding */
@@ -157,7 +157,7 @@
     });}
 
   /* ---------- beheerblok in Account en beheer ---------- */
-  const SOORT={schouwen:["Documenten en foto's","Per schouw een map met de PDF, en een submap Foto's met alle foto's op volle grootte (zonder pijlen)"],paf:["PAF's",'Hieruit kies je een PAF bij een nieuwe schouw']};
+  const SOORT={schouwen:["Documenten en foto's","Per schouw een map met de PDF en het Word-bestand, en een submap Foto's met alle foto's op volle grootte (zonder pijlen)"],paf:["PAF's",'Hieruit kies je een PAF bij een nieuwe schouw']};
   const UITSLAG={ok:['OneDrive is gekoppeld. Kies nu de twee mappen.',1],geweigerd:['Koppelen afgebroken: er is geen toestemming gegeven.',0],verlopen:['Koppelen duurde te lang. Probeer het opnieuw.',0],fout:['Koppelen is niet gelukt. Probeer het opnieuw.',0]};
   async function beheer(el){
     if(!el)return;
