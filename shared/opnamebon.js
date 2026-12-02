@@ -17,7 +17,9 @@
   const r1=v=>Math.round((+v||0)*10)/10;
   const nl=v=>r1(v).toLocaleString('nl-NL',{maximumFractionDigits:1});
   const og=s=>OG[s&&s.opdrachtgever]?s.opdrachtgever:'';
-  function totalen(s){const t={prive:{},gemeente:{}};for(const x of (s&&s.opname)||[])if(t[x.grond]&&SOORT[x.soort])t[x.grond][x.soort]=r1((t[x.grond][x.soort]||0)+(+x.m||0));return t;}
+  /* totalen per grond en soort: alle regels opgeteld (eraf = negatief), alleen totalen boven 0 */
+  function totalen(s){const t={prive:{},gemeente:{}};for(const x of (s&&s.opname)||[])if(t[x.grond]&&SOORT[x.soort])t[x.grond][x.soort]=(t[x.grond][x.soort]||0)+(+x.m||0);
+    for(const g in t)for(const k in t[g]){t[g][k]=r1(t[g][k]);if(!(t[g][k]>0))delete t[g][k];}return t;}
   const som=o=>r1(Object.values(o).reduce((a,b)=>a+b,0));
   function zetTotaal(s,grond,soort,m){s.opname=(s.opname||[]).filter(x=>!(x.grond===grond&&x.soort===soort));m=r1(m);if(m>0)s.opname.push({grond,soort,m,t:Date.now()});}
   /* korte samenvatting voor het vak op het schouwscherm */
@@ -77,32 +79,72 @@
   /* ---------- stijl ---------- */
   let cssKlaar=false;
   function css(){if(cssKlaar)return;cssKlaar=true;const st=document.createElement('style');st.textContent=`
-.obs{position:fixed;inset:0;z-index:60;background:var(--bg,#fff);color:var(--ink,#111);overflow:auto;-webkit-overflow-scrolling:touch}
-.obs .obh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:var(--bg,#fff);border-bottom:1px solid var(--line,#ddd)}
-.obs .obh h2{flex:1;margin:0;font-size:1.25rem}
-.obs .obb{max-width:640px;margin:0 auto;padding:14px 14px calc(110px + env(safe-area-inset-bottom))}
-.obs h3{margin:18px 0 8px;font-size:.8125rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute,#666)}
-.obseg{display:flex;gap:6px}.obseg button{flex:1;min-height:48px;border-radius:12px;border:1.5px solid var(--line2,#999);background:var(--card,#fff);color:var(--ink,#111);font:inherit;font-weight:800;font-size:1rem;cursor:pointer}
-.obseg button.on{background:var(--ink,#111);border-color:var(--ink,#111);color:var(--bg,#fff)}
-.obsrt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.obsrt button{min-height:56px;border-radius:12px;border:1.5px solid var(--line2,#999);background:var(--card,#fff);color:var(--ink,#111);font:inherit;font-weight:700;font-size:.875rem;line-height:1.15;padding:4px;cursor:pointer}
-.obsrt button.on{background:var(--ink,#111);border-color:var(--ink,#111);color:var(--bg,#fff)}
-.obm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.obm button{min-height:56px;border-radius:28px;border:0;background:var(--ink,#111);color:var(--bg,#fff);font:inherit;font-weight:900;font-size:1.125rem;cursor:pointer}
-.obm button:disabled{opacity:.35}
-.oban{display:flex;gap:6px;margin-top:6px}.oban input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1.5px solid var(--line2,#999);padding:0 12px;font-size:1rem;background:var(--card,#fff);color:var(--ink,#111)}
-.oban button{min-height:48px;padding:0 16px;border-radius:24px;border:1.5px solid var(--line2,#999);background:var(--card,#fff);color:var(--ink,#111);font:inherit;font-weight:800;cursor:pointer}
-.oblast{min-height:24px;margin:10px 2px 0;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.oblast button{border:0;background:none;color:inherit;text-decoration:underline;font:inherit;font-weight:600;cursor:pointer;padding:4px}
-.obtot{border:1.5px solid var(--line2,#999);border-radius:12px;overflow:hidden;margin-bottom:10px}
-.obtot b.k{display:block;padding:8px 12px;font-size:.875rem;color:#1a1400}.obtot b.k.ge{background:#9acd32}.obtot b.k.pr{background:#ffeb3b}
-.obtot div{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--line,#ddd)}.obtot div span{flex:1}
-.obtot div button{width:32px;height:32px;border-radius:16px;border:1px solid var(--line2,#999);background:var(--card,#fff);color:var(--ink,#111);cursor:pointer}
-.obtot p{margin:0;padding:8px 12px;color:var(--mute,#666)}
-.obs textarea{display:block;width:100%;box-sizing:border-box;min-height:90px;border-radius:12px;border:1.5px solid var(--line2,#999);padding:8px 12px;font:inherit;background:var(--card,#fff);color:var(--ink,#111)}
-.obs .oberr{color:#c2410c;font-weight:800;margin:6px 2px 0}
-.obvoet{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--bg,#fff);border-top:1px solid var(--line,#ddd)}
-.obvoet button{display:block;width:100%;max-width:640px;margin:0 auto;min-height:56px;border-radius:28px;border:0;background:var(--ink,#111);color:var(--bg,#fff);font:inherit;font-size:1.125rem;font-weight:800;cursor:pointer}
+/* invoerscherm (uitvoering): draaiwiel; het scherm staat vast */
+html.oblock{overflow:hidden}
+.obs{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;overflow:hidden;touch-action:none;overscroll-behavior:none;background:var(--bg);color:var(--ink);font-family:var(--font);
+  --obpos:var(--info);--obneg:#C2410C}
+html[data-thema="donker"] .obs{--obneg:#FB923C}
+.obs button{font-family:inherit}
+.obs button:focus-visible,.obc button:focus-visible,.obw:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+.obh{flex:none;display:flex;align-items:center;gap:8px;height:46px;box-sizing:content-box;padding:env(safe-area-inset-top) 8px 0;border-bottom:1px solid var(--line)}
+.obh .obu{flex:none;min-width:88px;min-height:44px;border:0;background:none;color:var(--info);font-size:16px;font-weight:700;text-align:left;padding:0 8px;cursor:pointer}
+.obh .obu:disabled{color:var(--mute);opacity:.5;cursor:default}
+.obh .obt1{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:800;min-width:0}
+.obh .obog{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--acc);color:var(--on-acc)}
+.obh .obslot{flex:none;width:88px;display:flex;justify-content:flex-end;padding-right:8px;color:var(--mute)}
+.obtabs{flex:none;display:flex;gap:6px;padding:8px 10px 0}
+.obtab{min-height:48px;border:2px solid var(--line2);border-radius:14px;background:var(--card);color:var(--ink);font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;cursor:pointer;white-space:nowrap}
+.obtab.ge{flex:1.6}.obtab.pr{flex:1;font-size:16px}
+.obtab .m{font-weight:600}
+.obtab.on{border-radius:14px 14px 0 0;border-bottom:0;position:relative;z-index:1;margin-bottom:-2px}
+.obtab.on.ge{background:#E6F2D6;border-color:#5E9E1E}.obtab.on.pr{background:#FFF3C7;border-color:#B58A00}
+.obdot{width:10px;height:10px;border-radius:50%;flex:none}.obdot.ge{background:#5E9E1E}.obdot.pr{background:#E0B000}
+.obvak{flex:1;min-height:0;display:flex;flex-direction:column;margin:0 10px;padding:10px;border:2px solid;border-radius:0 0 14px 14px;color:#111}
+.obvak.ge{background:#E6F2D6;border-color:#5E9E1E;--vak:#E6F2D6}.obvak.pr{background:#FFF3C7;border-color:#B58A00;--vak:#FFF3C7}
+.obvak.ge.l{border-radius:0 14px 14px 14px}.obvak.pr.r{border-radius:14px 0 14px 14px}
+html[data-thema="donker"] .obtab.on.ge,html[data-thema="donker"] .obvak.ge{background:#1F2A17;border-color:#6FB52A;--vak:#1F2A17}
+html[data-thema="donker"] .obtab.on.pr,html[data-thema="donker"] .obvak.pr{background:#2E2812;border-color:#E0B000;--vak:#2E2812}
+html[data-thema="donker"] .obvak{color:var(--ink)}
+.obsrt{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.obsrt button{position:relative;height:clamp(66px,10dvh,80px);min-height:44px;border-radius:14px;border:2px solid var(--line2);background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;cursor:pointer;min-width:0}
+.obsrt .n{font-size:min(17px,4.4vw,calc((100vw - 72px) / 3 / 6.1));letter-spacing:-.01em;font-weight:700;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.obsrt .t{font-size:20px;font-weight:800;line-height:1.1}.obsrt .t.leeg{color:var(--line)}
+.obsrt button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.obsrt button.on .t.leeg{color:var(--on-acc);opacity:.4}
+.obsrt button.lw{border-color:var(--info)}.obsrt button.lw.on{box-shadow:0 0 0 3px var(--info)}
+.obsrt .bd{position:absolute;top:-8px;right:-6px;min-width:26px;padding:2px 6px;border-radius:99px;background:var(--info);color:#fff;font-size:12px;font-weight:800;line-height:1.3}
+.obkop{flex:none;display:flex;align-items:baseline;gap:10px;margin:12px 2px 4px}
+.obkop b{flex:1;font-size:22px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obkop span{font-size:17px;font-weight:700;white-space:nowrap}
+.obwiel{position:relative;flex:1 1 auto;min-height:156px;max-height:300px;border-radius:14px;overflow:hidden}
+.obband{position:absolute;left:0;right:0;top:50%;height:52px;margin-top:-26px;background:var(--card);border-radius:12px;pointer-events:none}
+.obband i{position:absolute;left:calc(50% + 46px);top:0;line-height:52px;font-style:normal;font-size:18px;font-weight:800;color:var(--mute)}
+.obw{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.obw::-webkit-scrollbar{display:none}
+.obw div{height:52px;line-height:52px;text-align:center;scroll-snap-align:center;font-size:20px;font-weight:700;opacity:.2;font-variant-numeric:tabular-nums}
+.obw div.p{color:var(--obpos)}.obw div.g{color:var(--obneg)}
+.obw div.c0{font-size:36px;font-weight:800;opacity:1}.obw div.c1{font-size:26px;opacity:.6}.obw div.c2{font-size:22px;opacity:.35}
+.obfade{position:absolute;left:0;right:0;height:36px;pointer-events:none;z-index:2}
+.obfade.b{top:0;background:linear-gradient(var(--vak),transparent)}.obfade.o{bottom:0;background:linear-gradient(transparent,var(--vak))}
+.obhint{flex:none;margin:8px 2px 0;font-size:13px;color:inherit;opacity:.75;text-align:center}
+.obvoet{flex:none;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+.obvoet button{display:block;width:100%;min-height:58px;border-radius:29px;border:0;background:var(--acc);color:var(--on-acc);font-size:18px;font-weight:800;cursor:pointer}
+.obkies{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:20px}
+.obkies p{margin:0;font-size:20px;font-weight:800;text-align:center}
+.obkies button{min-height:72px;border-radius:16px;border:2px solid var(--line2);background:var(--card);color:var(--ink);font-size:22px;font-weight:800;cursor:pointer}
+/* bevestiging bij Klaar */
+.obc{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;touch-action:pan-y}
+.obcb{width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r,18px) var(--r,18px) 0 0;padding:18px calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px;font-family:var(--font)}
+.obcb h3{margin:0 0 2px;font-size:20px}
+.obcv{border:2px solid;border-radius:14px;padding:10px 12px;color:#111}
+.obcv.ge{background:#E6F2D6;border-color:#5E9E1E}.obcv.pr{background:#FFF3C7;border-color:#B58A00}
+html[data-thema="donker"] .obcv{color:var(--ink)}html[data-thema="donker"] .obcv.ge{background:#1F2A17;border-color:#6FB52A}html[data-thema="donker"] .obcv.pr{background:#2E2812;border-color:#E0B000}
+.obcv .r{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800}.obcv .r span{flex:1}
+.obcv small{display:block;margin-top:3px;font-size:13px;opacity:.7}
+.obct{display:flex;align-items:baseline;gap:8px;padding:4px 2px;font-weight:800}.obct span{flex:1;font-size:16px}.obct b{font-size:24px}
+.oblnk{align-self:flex-start;min-height:44px;border:0;background:none;color:var(--info);font-size:16px;font-weight:700;text-decoration:underline;padding:0 2px;cursor:pointer}
+.obcb textarea{display:block;width:100%;box-sizing:border-box;min-height:90px;border-radius:12px;border:1.5px solid var(--line2);padding:8px 12px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}
+.obcb .ja{min-height:56px;border-radius:28px;border:0;background:var(--acc);color:var(--on-acc);font-size:18px;font-weight:800;cursor:pointer}
+.obcb .nee{min-height:52px;border-radius:26px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font-size:17px;font-weight:800;cursor:pointer}
 /* tabel zoals de bon (afronding) */
 .obt{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .obt table{border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111;min-width:720px;width:100%}
@@ -120,35 +162,96 @@
 .obmist{background:#fff3e8;color:#c2410c;font-weight:800;padding:8px;border-radius:6px;margin-bottom:8px}`;
     document.head.appendChild(st);}
 
-  /* ---------- invoerscherm (uitvoering): snelknoppen ---------- */
+  /* ---------- invoerscherm (uitvoering): draaiwiel ----------
+     Grond als tabbladen, soorten als grote knoppen, de afstand van deze keer op een draaiwiel (begint op 0).
+     Bewaren bij: andere soort, dezelfde soort nog eens, ander tabblad, Ja, klaar. Eén regel per bewaarde afstand (eraf = negatief). */
+  const KORT={berm:'Berm/gras',bomen:'Bij bomen'};
+  const RIJ=52,MAX=500;
   let laatsteGrond='gemeente';
-  function open(s,o={}){css();let grond=laatsteGrond,soort=null,laatste=null;
+  const somRuw=(s,g,k)=>r1(((s&&s.opname)||[]).filter(x=>x.grond===g&&x.soort===k).reduce((a,x)=>a+(+x.m||0),0));
+  const laatsteOp=(s,g)=>((s&&s.opname)||[]).filter(x=>x.grond===g).reduce((a,x)=>!a||(+x.t||0)>=(+a.t||0)?x:a,null);
+  const tekenM=v=>v>0?'+'+v:v<0?'−'+(-v):'0';
+  const SLOT='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  function open(s,o={}){css();
+    /* scherm vastzetten: de pagina eronder scrolt niet mee */
+    const sy=window.scrollY||0,html=document.documentElement,bs=document.body.style,oud={pos:bs.position,top:bs.top,w:bs.width};
+    html.classList.add('oblock');bs.position='fixed';bs.top=(-sy)+'px';bs.width='100%';
     const d=document.createElement('div');d.className='obs';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Opnamebon');document.body.appendChild(d);
+    d.addEventListener('touchmove',e=>{if(!e.target.closest('.obw,.obc'))e.preventDefault();},{passive:false});
+    let grond=laatsteGrond,soort=null,v=0,min=0,sessie=[],conf=null,dicht=false,raf=0,styl=[];
+    const def=()=>OG[og(s)];
+    const kiesStart=()=>{const L=laatsteOp(s,grond);soort=L&&def().kol.includes(L.soort)?L.soort:def().kol[0];v=0;};
+    const tot=(g,k)=>Math.max(0,somRuw(s,g,k));
+    const totW=(g,k)=>r1(tot(g,k)+(g===grond&&k===soort?v:0));          // met de afstand op het wiel
+    const grondW=g=>r1(def().kol.reduce((a,k)=>a+totW(g,k),0));
+    const alles=()=>r1(grondW('gemeente')+grondW('prive'));
     const bewaar=async()=>{await Store.surveys.put(s);};
-    const teken=()=>{const o_=og(s),def=OG[o_],t=totalen(s);
-      d.innerHTML=`<div class="obh"><h2>Opnamebon</h2></div><div class="obb">
-        <h3 id="obOg">Opdrachtgever</h3><div class="obseg" role="group" aria-labelledby="obOg">${Object.keys(OG).map(k=>`<button data-og="${k}" aria-pressed="${o_===k}" class="${o_===k?'on':''}">${k}</button>`).join('')}</div>
-        ${o_?`<h3 id="obGr">Grond</h3><div class="obseg" role="group" aria-labelledby="obGr">${GROND.map(([g,l])=>`<button data-gr="${g}" aria-pressed="${grond===g}" class="${grond===g?'on':''}">${l.replace(' grond','')}</button>`).join('')}</div>
-        <h3 id="obSo">Soort</h3><div class="obsrt" role="group" aria-labelledby="obSo">${def.kol.map(k=>`<button data-so="${k}" aria-pressed="${soort===k}" class="${soort===k?'on':''}">${esc(SOORT[k])}</button>`).join('')}</div>
-        <h3>Meters erbij</h3><div class="obm">${[1,2,5,10].map(m=>`<button data-m="${m}" ${soort?'':'disabled'} aria-label="${m} meter erbij">+${m}</button>`).join('')}</div>
-        <div class="oban"><input id="obAnd" inputmode="decimal" placeholder="Ander aantal meters" aria-label="Ander aantal meters"><button id="obAndB" ${soort?'':'disabled'}>Erbij</button></div>
-        <div class="oblast" aria-live="polite">${laatste?`<span>${esc(laatste.tekst)}</span><button id="obUndo">Ongedaan maken</button>`:soort?'':'<span>Kies eerst een soort.</span>'}</div>
-        <h3>Totaal</h3>${GROND.map(([g,l])=>`<div class="obtot"><b class="k ${g==='prive'?'pr':'ge'}">${l} · ${nl(som(t[g]))} m</b>${def.kol.filter(k=>t[g][k]).map(k=>`<div><span>${esc(SOORT[k])}</span><b>${nl(t[g][k])} m</b><button data-wis="${g}|${k}" aria-label="${esc(SOORT[k])} op ${esc(l)} wissen">✕</button></div>`).join('')||'<p>Nog niets.</p>'}</div>`).join('')}
-        ${def.opm?`<h3><label for="obOpm">Opmerkingen</label></h3><textarea id="obOpm" placeholder="Eén opmerking per regel (max. 10)">${esc(s.opnameOpm||'')}</textarea>`:''}`
-        :'<p class="oberr">Kies eerst de opdrachtgever: daarmee kies je welke bon er gemaakt wordt.</p>'}
-        </div><div class="obvoet"><button id="obKlaar">Klaar</button></div>`;
-      d.querySelectorAll('[data-og]').forEach(b=>b.onclick=async()=>{s.opdrachtgever=b.dataset.og;const kol=OG[s.opdrachtgever].kol;s.opname=(s.opname||[]).filter(x=>kol.includes(x.soort));if(soort&&!kol.includes(soort))soort=null;await bewaar();teken();});
-      d.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{grond=laatsteGrond=b.dataset.gr;teken();});
-      d.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>{soort=b.dataset.so;teken();});
-      const erbij=async m=>{m=r1(m);if(!soort||!(m>0))return;const x={grond,soort,m,t:Date.now()};s.opname=(s.opname||[]).concat([x]);await bewaar();
-        laatste={x,tekst:`${GROND.find(g=>g[0]===grond)[1].replace(' grond','')} · ${SOORT[soort]} +${nl(m)} m`};teken();};
-      d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>erbij(+b.dataset.m));
-      if(d.querySelector('#obAndB')){const go=()=>{const v=parseFloat(String(d.querySelector('#obAnd').value).replace(',','.'));if(v>0)erbij(v);};d.querySelector('#obAndB').onclick=go;d.querySelector('#obAnd').onkeydown=e=>{if(e.key==='Enter')go();};}
-      if(d.querySelector('#obUndo'))d.querySelector('#obUndo').onclick=async()=>{const x=laatste&&laatste.x;s.opname=(s.opname||[]).filter(y=>y!==x&&!(y.t===x.t&&y.soort===x.soort&&y.grond===x.grond));laatste=null;await bewaar();teken();};
-      d.querySelectorAll('[data-wis]').forEach(b=>b.onclick=async()=>{const [g,k]=b.dataset.wis.split('|');if(!confirm(`${SOORT[k]} op ${g==='prive'?'privé':'gemeente'} grond wissen?`))return;zetTotaal(s,g,k,0);laatste=null;await bewaar();teken();});
-      if(d.querySelector('#obOpm'))d.querySelector('#obOpm').onchange=async e=>{s.opnameOpm=e.target.value;await bewaar();};
-      d.querySelector('#obKlaar').onclick=async()=>{const t_=d.querySelector('#obOpm');if(t_){s.opnameOpm=t_.value;await bewaar();}d.remove();if(o.onClose)o.onClose();};};
-    teken();const f=d.querySelector('button');if(f)f.focus();}
+    /* de afstand op het wiel bewaren (op 0 niets) */
+    async function vastleggen(){if(!v||!soort)return;const x={grond,soort,m:v,t:Date.now()};s.opname=(s.opname||[]).concat([x]);sessie.push(x);v=0;await bewaar();}
+    function sluit(){if(dicht)return;dicht=true;document.removeEventListener('keydown',toets,true);window.removeEventListener('resize',meet);
+      d.remove();if(conf)conf.remove();html.classList.remove('oblock');bs.position=oud.pos;bs.top=oud.top;bs.width=oud.w;window.scrollTo(0,sy);if(o.onClose)o.onClose();requestAnimationFrame(()=>window.scrollTo(0,sy));setTimeout(()=>window.scrollTo(0,sy),300);}
+    const toets=e=>{if(e.key!=='Escape')return;e.preventDefault();e.stopPropagation();if(conf)sluitConf();else if(og(s))openConf();else sluit();};
+    document.addEventListener('keydown',toets,true);
+    const $=sel=>d.querySelector(sel);
+
+    function kopBalk(){return `<div class="obh"><button class="obu" id="obUndo">Ongedaan</button><div class="obt1"><span>Opnamebon</span>${og(s)?`<span class="obog">${esc(og(s))}</span>`:''}</div><span class="obslot" role="img" aria-label="Scherm staat vast">${SLOT}</span></div>`;}
+    function teken(){
+      if(!og(s)){d.innerHTML=kopBalk()+`<div class="obkies"><p id="obKq">Kies de opdrachtgever</p>${Object.keys(OG).map(k=>`<button data-og="${k}" aria-describedby="obKq">${k}</button>`).join('')}</div>`;
+        $('#obUndo').disabled=true;
+        d.querySelectorAll('[data-og]').forEach(b=>b.onclick=async()=>{s.opdrachtgever=b.dataset.og;const kol=OG[s.opdrachtgever].kol;s.opname=(s.opname||[]).filter(x=>kol.includes(x.soort));await bewaar();kiesStart();teken();});
+        const f=$('[data-og]');if(f)f.focus();return;}
+      const D=def(),L=laatsteOp(s,grond),g2=grond==='gemeente'?'ge':'pr';
+      min=-Math.floor(tot(grond,soort));
+      d.innerHTML=kopBalk()+`<div class="obtabs" role="tablist" aria-label="Grond">${GROND.map(([g,l])=>{const c=g==='gemeente'?'ge':'pr';return `<button role="tab" class="obtab ${c}${g===grond?' on':''}" data-gr="${g}" aria-selected="${g===grond}"><i class="obdot ${c}" aria-hidden="true"></i>${l.replace(' grond','')} <span class="m" data-gt="${g}"></span></button>`;}).join('')}</div>
+        <div class="obvak ${g2} ${grond==='gemeente'?'l':'r'}" role="tabpanel">
+          <div class="obsrt" role="group" aria-label="Soort">${D.kol.map(k=>{const lw=L&&L.soort===k;return `<button data-so="${k}" class="${k===soort?'on':''}${lw?' lw':''}" aria-pressed="${k===soort}"><span class="n">${esc(KORT[k]||SOORT[k])}</span><span class="t" data-st="${k}"></span>${lw?`<span class="bd" aria-hidden="true">${esc(tekenM(r1(L.m)))}</span>`:''}</button>`;}).join('')}</div>
+          <div class="obkop"><b>${esc(SOORT[soort])}</b><span id="obKt"></span></div>
+          <div class="obwiel"><div class="obband"><i>m</i></div><div class="obw" id="obW" tabindex="0" role="spinbutton" aria-label="Afstand ${esc(SOORT[soort])} deze keer" aria-valuemin="${min}" aria-valuemax="${MAX}">${Array.from({length:MAX-min+1},(_,i)=>{const w=min+i;return `<div class="${w>0?'p':w<0?'g':''}">${tekenM(w)}</div>`;}).join('')}</div><span class="obfade b"></span><span class="obfade o"></span></div>
+          <p class="obhint">Omhoog erbij · omlaag eraf · soort tikken bewaart</p>
+        </div>
+        <div class="obvoet"><button id="obKlaar"></button></div>`;
+      d.querySelectorAll('[data-gr]').forEach(b=>b.onclick=async()=>{if(b.dataset.gr===grond)return;await vastleggen();grond=laatsteGrond=b.dataset.gr;kiesStart();teken();});
+      d.querySelectorAll('[data-so]').forEach(b=>b.onclick=async()=>{await vastleggen();if(b.dataset.so!==soort){soort=b.dataset.so;}v=0;teken();const n=$(`[data-so="${soort}"]`);if(n)n.focus();});
+      $('#obUndo').onclick=ongedaan;$('#obKlaar').onclick=openConf;
+      const w=$('#obW');
+      w.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;leesWiel();});},{passive:true});
+      w.addEventListener('keydown',e=>{const st={ArrowUp:1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(!st)return;e.preventDefault();zetWiel(v+st);});
+      meet();bij();}
+    function meet(){const w=$('#obW');if(!w)return;const p=Math.max(0,(w.clientHeight-RIJ)/2);w.style.paddingTop=p+'px';w.style.paddingBottom=p+'px';w.scrollTop=(v-min)*RIJ;opmaak();}
+    function zetWiel(n){n=Math.max(min,Math.min(MAX,n));const w=$('#obW');v=n;if(w)w.scrollTop=(v-min)*RIJ;opmaak();bij();}
+    function leesWiel(){const w=$('#obW');if(!w)return;const n=Math.max(min,Math.min(MAX,min+Math.round(w.scrollTop/RIJ)));if(n!==v){v=n;bij();}opmaak();}
+    /* alleen de 5 regels rond het midden opmaken */
+    function opmaak(){const w=$('#obW');if(!w)return;styl.forEach(el=>el.classList.remove('c0','c1','c2'));styl=[];const i=v-min,R=w.children;
+      for(let k=-2;k<=2;k++){const el=R[i+k];if(el){el.classList.add('c'+Math.abs(k));styl.push(el);}}}
+    function bij(){if(!og(s)||!$('#obW'))return;const D=def(),t0=tot(grond,soort),t1=totW(grond,soort),w=$('#obW');
+      D.kol.forEach(k=>{const el=$(`[data-st="${k}"]`),t=totW(grond,k),b=el&&el.parentNode;if(!el)return;el.textContent=t>0?nl(t)+' m':'–';el.classList.toggle('leeg',!(t>0));
+        if(b)b.setAttribute('aria-label',`${SOORT[k]}, ${t>0?nl(t)+' meter':'nog niets'}`);});
+      GROND.forEach(([g])=>{const el=$(`[data-gt="${g}"]`);if(el)el.textContent=nl(grondW(g))+' m';});
+      $('#obKt').textContent=v?`${nl(t0)} → ${nl(t1)} m`:`${nl(t0)} m`;
+      w.setAttribute('aria-valuenow',v);w.setAttribute('aria-valuetext',`${tekenM(v).replace('−','min ')} meter, totaal ${nl(t1)} meter`);
+      $('#obKlaar').textContent=`Klaar (totaal ${nl(alles())} m)`;
+      $('#obUndo').disabled=!v&&!sessie.length;}
+    async function ongedaan(){if(v){zetWiel(0);return;}const x=sessie.pop();if(!x)return;s.opname=(s.opname||[]).filter(y=>y!==x);await bewaar();
+      grond=laatsteGrond=x.grond;soort=x.soort;v=0;teken();}
+    /* ---- bevestiging ---- */
+    function sluitConf(){if(!conf)return;conf.remove();conf=null;const k=$('#obKlaar');if(k)k.focus();}
+    function openConf(){if(conf||!og(s))return;const D=def();
+      const vak=(g,l,c)=>{const L=D.kol.filter(k=>totW(g,k)>0).map(k=>`${KORT[k]||SOORT[k]} ${nl(totW(g,k))}`);
+        return `<div class="obcv ${c}"><div class="r"><i class="obdot ${c}" aria-hidden="true"></i><span>${l}</span><b>${nl(grondW(g))} m</b></div><small>${esc(L.join(' · ')||'Nog niets')}</small></div>`;};
+      const nOpm=String(s.opnameOpm||'').split('\n').filter(x=>x.trim()).length;
+      conf=document.createElement('div');conf.className='obc';conf.setAttribute('role','dialog');conf.setAttribute('aria-modal','true');conf.setAttribute('aria-labelledby','obcT');
+      conf.innerHTML=`<div class="obcb"><h3 id="obcT">Opnamebon klaar?</h3>${vak('gemeente','Gemeente','ge')}${vak('prive','Privé','pr')}
+        <div class="obct"><span>Totaal (gemeente + privé)</span><b>${nl(alles())} m</b></div>
+        ${D.opm?`<button class="oblnk" id="obcO" aria-expanded="false">${nOpm?`Opmerkingen (${nOpm})`:'Opmerking toevoegen'}</button><textarea id="obcTa" hidden aria-label="Opmerkingen" placeholder="Eén opmerking per regel (max. 10)">${esc(s.opnameOpm||'')}</textarea>`:''}
+        <button class="ja" id="obcJa">Ja, klaar</button><button class="nee" id="obcNee">Nog niet</button></div>`;
+      document.body.appendChild(conf);
+      conf.addEventListener('click',e=>{if(e.target===conf)sluitConf();});
+      const q=x=>conf.querySelector(x);
+      if(q('#obcO'))q('#obcO').onclick=()=>{const t=q('#obcTa');t.hidden=!t.hidden;q('#obcO').setAttribute('aria-expanded',String(!t.hidden));if(!t.hidden)t.focus();};
+      q('#obcNee').onclick=sluitConf;
+      q('#obcJa').onclick=async()=>{const t=q('#obcTa');if(t)s.opnameOpm=t.value;await vastleggen();await bewaar();sluit();};
+      q('#obcJa').focus();}
+    if(og(s))kiesStart();teken();window.addEventListener('resize',meet);}
 
   /* ---------- tabel zoals de bon (afronding): totalen per grond en soort, aan te passen ---------- */
   function tabel(s){css();const o_=og(s),def=OG[o_],t=totalen(s),pn=window.Velden?Velden.waarde(s,'projectnummer'):'';
