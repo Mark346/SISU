@@ -504,7 +504,7 @@
       ${nu?`<div class="grnu"><span class="grnf"><img src="${u(nu.blob)}" alt="Gekozen foto"></span><b>✓ Gekozen: foto ${hier.indexOf(nu)+1}</b></div>`
         :bijl&&heeft?`<div class="grnu"><span class="grnf"><img src="${u(s.bijlagen[f.k])}" alt="Gekozen foto"></span><b>✓ Foto gekozen</b></div>`:`<p class="grleeg">Nog geen foto gekozen.</p>`}
       ${nu&&window.Editor?`<button class="btn pri" data-r="leg">Legenda toevoegen op deze foto</button>`:''}
-      ${o.maak?`<button class="btn${nu?'':' pri'}" data-r="${bijl?'gal':'cam'}">${heeft?'Andere foto maken':'Foto maken'}${bijl?' of uploaden':''}</button>`:''}
+      ${o.maak?`<button class="btn${nu?'':' pri'}" data-r="${o.upload?'gal':'cam'}">${heeft?'Andere foto maken':'Foto maken'}${o.upload?' of uploaden':''}</button>`:''}
       ${!nu&&hier.length?`<p>Of kopieer een foto ${sx} die er al is, met de items erop:</p><div class="grk">${hier.map((p,i)=>`<button data-p="${esc(p.id)}" aria-label="Foto ${i+1} kopiëren"><img src="${u(p.blob)}" alt=""><span>${i+1}</span></button>`).join('')}</div>`:''}
       ${heeft?`<button class="btn" data-r="weg">${bijl?'Foto weghalen':'Niet meer als verplichte foto'}</button>`:''}
       <button class="btn" data-r="x">Annuleren</button></div>`;

@@ -222,11 +222,11 @@ function bind(){
   /* kast en plattegrond: maken of kiezen zoals bij de uitvoering (foto bij binnen, plus de afbeelding) */
   const bijl=k=>gal=>neem('binnen',async p=>{S.bijlagen={...(S.bijlagen||{}),[k]:await Velden.kopie(p.blob)};S.bijlageBron={...(S.bijlageBron||{}),[k]:p.id};if(k==='afw_foto')S.kastGevraagd=true;
     if(Velden.waarde(S,k)==='nvt')Velden.zet(S,k,'');await Store.surveys.put(S);},gal);
-  const rolOpen=f=>Gegevens.rolBlad(S,f,{open:p=>edit(p.id),klaar:opnieuw,maak:()=>neem(f.sectie,async p=>{await Gegevens.zetRol(p,f.rol,await Store.photos.bySurvey(S.id,true));})});
+  const rolOpen=f=>Gegevens.rolBlad(S,f,{upload:true,open:p=>edit(p.id),klaar:opnieuw,maak:gal=>neem(f.sectie,async p=>{await Gegevens.zetRol(p,f.rol,await Store.photos.bySurvey(S.id,true));},gal)});
   document.querySelectorAll('[data-rol]').forEach(b=>b.onclick=()=>rolOpen(VF(b.dataset.rol)));
   document.querySelectorAll('[data-rolw]').forEach(b=>b.onclick=async()=>{const f=VF(b.dataset.rolw),p=P.find(q=>q.rol===f.rol&&q.status!=='vervallen');if(p){delete p.rol;await Store.photos.put(p);}await laadFotos();rolOpen(f);});
-  document.querySelectorAll('[data-kast]').forEach(b=>b.onclick=()=>Gegevens.rolBlad(S,VF('afw_foto'),{open:p=>edit(p.id),klaar:opnieuw,maak:bijl('afw_foto')}));
-  document.querySelectorAll('[data-plat]').forEach(b=>b.onclick=()=>Gegevens.rolBlad(S,VF('plattegrond'),{uitleg:'Optioneel: een foto van de plattegrond, bijvoorbeeld met de vluchtroutes.',open:p=>edit(p.id),klaar:opnieuw,maak:bijl('plattegrond')}));
+  document.querySelectorAll('[data-kast]').forEach(b=>b.onclick=()=>Gegevens.rolBlad(S,VF('afw_foto'),{upload:true,open:p=>edit(p.id),klaar:opnieuw,maak:bijl('afw_foto')}));
+  document.querySelectorAll('[data-plat]').forEach(b=>b.onclick=()=>Gegevens.rolBlad(S,VF('plattegrond'),{upload:true,uitleg:'Optioneel: een foto van de plattegrond, bijvoorbeeld met de vluchtroutes.',open:p=>edit(p.id),klaar:opnieuw,maak:bijl('plattegrond')}));
   document.querySelectorAll('[data-pnvt]').forEach(b=>b.onclick=async()=>{Velden.zet(S,'plattegrond',Velden.waarde(S,'plattegrond')==='nvt'?'':'nvt');await Store.surveys.put(S);render();});
   document.querySelectorAll('[data-kies]').forEach(b=>b.onclick=()=>Gegevens.kiesFoto(S,b.dataset.kies,{klaar:async c=>{await opnieuw();edit(c.id);}}));
   document.querySelectorAll('[data-nieuw]').forEach(b=>b.onclick=()=>neem(b.dataset.nieuw));
