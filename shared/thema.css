@@ -44,7 +44,7 @@ html .bar{color:#F3F4F6;border-bottom:0}
 html .bar h1{color:#F3F4F6}
 html .bar .bpill,html .bar .back,html .bar .hbtn,html .bar .bhome{background:#1C1F25;border:1px solid #3A3E46;color:#F3F4F6}
 html .bar .back:active,html .bar .hbtn:active{background:#2A2E35}
-html .vezelband{padding-bottom:12px}
+html .vezelband{padding-bottom:8px}
 html .vezelband+.page{padding-top:16px}
 
 /* ---------- Randen, letters en labels (beide standen) ---------- */
