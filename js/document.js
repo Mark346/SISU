@@ -22,6 +22,7 @@ async function naarOneDrive(handmatig){
     const v=await Store.surveys.get(s.id);if(v){v.odDoc=v.docVersie||Date.now();if(!v.docVersie)v.docVersie=v.odDoc;await Store.surveys.put(v);cur.odDoc=v.odDoc;cur.docVersie=v.docVersie;}
     msg('Opslaan in OneDrive…');
     const n=await OneDrive.verwerk().catch(()=>0);
+    window.Activiteit&&Activiteit.log('onedrive',{schouw:s.id,extra:{word:!!window.WordDoc,opnamebon:!!(window.Opnamebon&&Opnamebon.og(s)&&!Velden.onnet(s))}});
     msg(n>0?'Opgeslagen in OneDrive: '+naam+(window.WordDoc?' (en Word)':''):'Klaargezet: de PDF'+(window.WordDoc?' en Word':'')+' gaan naar OneDrive zodra er verbinding is.');}
   catch(e){msg('Opslaan in OneDrive lukte niet: '+(e&&e.message||e));}
   finally{if(k)k.disabled=false;odKnop();}}
@@ -70,7 +71,7 @@ if($('obon'))$('obon').addEventListener('click',async()=>{const b=$('obon');if(b
     catch(e){obF=null;msg('Opnamebon maken lukte niet: '+(e&&e.message||e));}finally{b.disabled=false;}if(!obF)return;}
   const r=await PdfDoc.shareFile(obF.f);
   if(r==='opnieuw'){b.textContent='Tik om te delen';return;}
-  b.textContent='Opnamebon downloaden';if(r==='gedeeld'||r==='gedownload'){obF=null;if(r==='gedownload')msg('Opnamebon gedownload');}});
+  b.textContent='Opnamebon downloaden';if(r==='gedeeld'||r==='gedownload'){window.Activiteit&&Activiteit.log('opnamebon',{schouw:cur.id});obF=null;if(r==='gedownload')msg('Opnamebon gedownload');}});
 if($('word'))$('word').addEventListener('click',async()=>{const b=$('word');if(b.disabled||!cur||!window.WordDoc)return;
   if(!wordF||wordF.id!==cur.id){b.disabled=true;b.textContent='Word maken…';
     try{wordF={id:cur.id,f:await WordDoc.prepare(cur.id)};}catch(e){msg('Word maken lukte niet: '+(e&&e.message||e));wordF=null;}
@@ -78,7 +79,7 @@ if($('word'))$('word').addEventListener('click',async()=>{const b=$('word');if(b
   const r=await PdfDoc.shareFile(wordF.f);
   if(r==='opnieuw'){b.textContent='Tik om te delen';return;}
   b.textContent='Word downloaden';
-  if(r==='gedeeld'||r==='gedownload'){PdfDoc.noteer(cur.id,r,'word');wordF=null;if(r==='gedownload')msg('Word-bestand gedownload');}});
+  if(r==='gedeeld'||r==='gedownload'){PdfDoc.noteer(cur.id,r,'word');window.Activiteit&&Activiteit.log('word',{schouw:cur.id});wordF=null;if(r==='gedownload')msg('Word-bestand gedownload');}});
 if(window.OneDrive&&window.Online&&Online.beschikbaar)OneDrive.status().then(odKnop).catch(()=>{});
 fill().then(bindPdf).catch(e=>msg('Kon de opslag niet openen: '+(e&&e.message||e)));
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{});

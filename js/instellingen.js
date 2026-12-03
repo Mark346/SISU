@@ -13,5 +13,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 try{const r=localStorage.getItem('sisu.rol');if(r==='beheerder'||r==='beheerder_bedrijf')document.getElementById('opruimLink').hidden=false;
   /* PAF-instellingen alleen voor de bedrijfsbeheerder en de masterbeheerder */
   if(r==='beheerder'||r==='beheerder_bedrijf'){document.getElementById('pafLink').hidden=false;document.getElementById('ioLink').hidden=false;}
+  if(r==='beheerder'||r==='beheerder_bedrijf')document.getElementById('dashLink').hidden=false; /* dashboard: master alles, bedrijfsbeheerder eigen bedrijf */
   if(r==='beheerder')document.getElementById('feedbackLink').hidden=false; /* feedback lezen: alleen de masterbeheerder */
 }catch(e){}

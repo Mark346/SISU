@@ -96,7 +96,7 @@ async function inlogScherm(){const oc=open();let info=null;if(oc)info=await Onli
     if(nieuw&&w.length<8)return melding('cm','Kies een wachtwoord van minstens 8 tekens.');
     if(nieuw&&w!==$('ww2').value)return melding('cm','De twee wachtwoorden zijn niet gelijk.');
     if(!w)return melding('cm','Vul je wachtwoord in.');
-    $('ok').disabled=true;try{nieuw?await Online.registreer(m,w):await Online.inloggen(m,w);try{localStorage.setItem('sisu.mail',m);}catch(e){}render();}catch(e){melding('cm',e.message);}$('ok').disabled=false;};
+    $('ok').disabled=true;try{nieuw?await Online.registreer(m,w):await Online.inloggen(m,w);window.Activiteit&&Activiteit.log('inloggen');try{localStorage.setItem('sisu.mail',m);}catch(e){}render();}catch(e){melding('cm',e.message);}$('ok').disabled=false;};
   main.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('ok').click();});
   };teken();
 }

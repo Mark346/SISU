@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://erfteyqfclciboskjolv.supabase.co wss://erfteyqfclciboskjolv.supabase.co; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="shared/kader.js"></script>
+<script src="shared/inlogcheck.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#121418">
+<title>Zoofi · Dashboard</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="stylesheet" href="shared/base.css?v=143">
+<link rel="stylesheet" href="shared/thema.css?v=143">
+<script src="shared/thema-vooraf.js"></script>
+<style>
+.page{max-width:1180px}
+.dk{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.dk .seg{display:flex;gap:4px;flex-wrap:wrap}
+.dk .seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.dk .seg button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.dk select,.dk input[type=date],.zk{min-height:40px;border-radius:10px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;padding:0 10px}
+.dk .rechts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 16px}
+.tg{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.tg small{display:block;color:var(--mute);font-size:.8125rem;font-weight:700}.tg b{display:block;font-size:1.75rem;font-weight:800;line-height:1.2;color:var(--ink)}
+.tg span{display:block;color:var(--mute);font-size:.8125rem}
+.kaart{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 16px;min-width:0}
+.kaart h2{margin:0 0 10px;font-size:1.125rem}
+.kaart .sub{color:var(--mute);font-size:.875rem;margin:-6px 0 10px}
+.twee{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.aand{display:flex;flex-direction:column;gap:6px}.aand button{width:100%;height:auto;max-width:none;white-space:normal;display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--well);color:var(--ink);font:inherit;padding:6px 12px;cursor:pointer}
+.aand button span{flex:1}.aand button b{min-width:28px;text-align:center;font-size:1.125rem}.aand .geen{color:var(--mute)}
+.grafiek svg{display:block;width:100%;height:auto}.grafiek .bs{fill:var(--info)}.grafiek .bk{fill:var(--ok)}.grafiek text{fill:var(--mute);font-size:11px}
+.grafiek .as{stroke:var(--line)}.leg{display:flex;gap:14px;font-size:.8125rem;color:var(--mute);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.leg .s{background:var(--info)}.leg .k{background:var(--ok)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.dt{width:100%;border-collapse:collapse;font-size:.875rem}
+.dt th{text-align:left;font-size:.75rem;color:var(--mute);font-weight:800;padding:6px 8px;border-bottom:1.5px solid var(--line2);white-space:nowrap}
+.dt th button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0}
+.dt td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink)}
+.dt tr.kl{cursor:pointer}.dt tr.kl:hover td{background:var(--well)}.dt tr.kl:focus-visible td{outline:2px solid var(--info)}
+.dt .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.dt small{color:var(--mute)}
+.lb{display:inline-block;font-size:.75rem;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--well);color:var(--ink);margin:0 4px 2px 0;white-space:nowrap}
+.lb.m{background:var(--ink);color:var(--bg)}.lb.b{background:#E0E7FF;color:#3730A3}.lb.ja{background:#DCFCE7;color:#166534}.lb.nee{background:#FDECEC;color:#B91C1C}
+.hm{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:2px;font-size:10px;color:var(--mute)}
+.hm i{display:block;aspect-ratio:1;border-radius:3px;background:var(--well)}.hm i.a1{background:#BFDBFE}.hm i.a2{background:#60A5FA}.hm i.a3{background:#2563EB}.hm i.a4{background:#1E3A8A}
+.hm span{display:flex;align-items:center}
+.top{list-style:none;margin:0;padding:0}.top li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.top li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.875rem}.tl li time{flex:none;width:130px;color:var(--mute)}
+.wit{color:var(--mute);font-size:.8125rem;margin:0 0 12px}
+.det{border:2px solid var(--info)}
+.det .x{float:right;min-height:36px;border-radius:18px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-weight:700;padding:0 12px;cursor:pointer}
+.fb{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="bar"><a class="bhome" href="index.html" aria-label="Naar home" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><a class="back bpill" href="instellingen.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Terug</a><h1>Dashboard</h1></header>
+<main class="page" id="main"><p class="note">Laden…</p></main>
+<script src="shared/thema.js"></script>
+<script src="shared/vendor/supabase/supabase.js"></script>
+<script src="shared/online.js?v=143"></script>
+<script src="js/dashboard.js?v=143"></script>
+</body>
+</html>

@@ -279,7 +279,7 @@ html .sui .skaart .plt b{font-size:1rem}html .sui .skaart .plv{min-height:72px;p
       fout(tg,'typErr',geenTyp?'Kies OFFNET of ONNET.':'');fout($('adr'),'adrErr',a?'':'Vul het adres in.');
       if(ogMist())return;if(geenTyp){main.querySelector('[data-typ]').focus();return;}if(!a){$('adr').focus();return;}
       newOpen=false;
-      const x=await Store.surveys.put({adres:a,variant:cfg.variant,status:'uitwerking',...(og?{opdrachtgever:og}:{}),...(typ?{velden:{type_aansluiting:typ},sectie:typ==='ONNET'?'binnen':'buiten'}:{})});await openSchouw(x);
+      const x=await Store.surveys.put({adres:a,variant:cfg.variant,status:'uitwerking',...(og?{opdrachtgever:og}:{}),...(typ?{velden:{type_aansluiting:typ},sectie:typ==='ONNET'?'binnen':'buiten'}:{})});window.Activiteit&&Activiteit.log('schouw_nieuw',{schouw:x.id,extra:{og:og||''}});await openSchouw(x);
       // eerst wat je vooraf moet weten (alleen als daar iets verplicht is)
       const i=Velden.voortgang(x,[],'in');if(i.mist.length)Gegevens.open(x,{filter:'todo',moment:'vooraf',onClose:()=>show(x)});};
     // nieuwe schouw vanuit een PAF: adres, klant, type aansluiting enz. komen uit de pdf
@@ -289,7 +289,7 @@ html .sui .skaart .plt b{font-size:1rem}html .sui .skaart .plv{min-height:72px;p
       if(!x.velden.type_aansluiting&&typ)x.velden.type_aansluiting=typ;
       const a=$('adr').value.trim();if(a&&!x.adres)x.adres=a;if(!x.adres)x.adres=''; // geen adres in de PAF: leeg laten (niet de bestandsnaam), het klantadres blijft open
       x.sectie=Velden.onnet(x)?'binnen':'buiten';newOpen=false;
-      const y=await Store.surveys.put(x);await openSchouw(y);toast(`${res.gevuld.length} gegevens uit de PAF ingevuld`);
+      const y=await Store.surveys.put(x);window.Activiteit&&Activiteit.log('schouw_nieuw',{schouw:y.id,extra:{og:og||'',paf:true}});await openSchouw(y);toast(`${res.gevuld.length} gegevens uit de PAF ingevuld`);
       const i=Velden.voortgang(y,[],'in');if(i.mist.length)Gegevens.open(y,{filter:'todo',moment:'vooraf',onClose:()=>show(y)});}).catch(()=>{});
   }
 
@@ -317,6 +317,7 @@ html .sui .skaart .plt b{font-size:1rem}html .sui .skaart .plv{min-height:72px;p
     d.querySelectorAll('[data-to]').forEach(b=>{b.onclick=async()=>{const to=b.dataset.to;
       const ph=await Store.photos.bySurvey(s.id);norm(s);s.status=to;s.nFoto=ph.length;delete s.onvolledig;
       if(to==='klaar'){if(!s.klaarOp)s.klaarOp=new Date().toISOString();}else delete s.klaarOp;
+      if(to==='klaar'||to==='afronding')window.Activiteit&&Activiteit.log(to==='klaar'?'klaar':'naar_afronding',{schouw:s.id,extra:{hand:true}});
       await Store.surveys.put(s);weg();toast('Status: '+Velden.statusMeta(to).naam);klaar();};});
   }
   /* lang drukken (ca. 0,6 s) */

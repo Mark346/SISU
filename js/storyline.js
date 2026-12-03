@@ -26,7 +26,7 @@ async function load(){
   for(const p of Velden.onnetFix(S,P)){await Store.photos.put(p);ch=true;} // ONNET: geen buiten tracé
   if(S.status==='archief'&&S.gearchiveerd==null){S.gearchiveerd=true;ch=true;}
   const cur=Velden.statusOf(S);if(S.status!==cur){S.status=cur;ch=true;}
-  if(cur==='uitwerking'){S.status='afronding';if(!S.eersteFoto)S.eersteFoto=new Date().toISOString();ch=true;}
+  if(cur==='uitwerking'){S.status='afronding';if(!S.eersteFoto)S.eersteFoto=new Date().toISOString();ch=true;window.Activiteit&&Activiteit.log('naar_afronding',{schouw:S.id});}
   if(ch)await Velden.bewaar(S);
   // terug: naar de schouw (in de variant waarin hij gemaakt is)
   $('back').href='../index.html'+'?survey='+encodeURIComponent(S.id);
@@ -220,7 +220,7 @@ function bind(){
   /* nieuwe foto: camera direct in de klik, je blijft in de afronding */
   const neem=(sx,na,gal)=>Camera.take({galerij:!!gal}).then(async r=>{if(!r||!r.blob)return;
     const p=await Store.photos.put({surveyId:S.id,blob:r.blob,ann:{orient:r.orient||'liggend'},bron:S.variant||'veeg',status:'ok',sectie:sx});
-    if(window.OneDrive&&r.orig)try{OneDrive.bewaarOrigineel(r.orig,{survey:S,foto:p});}catch(e){}
+    if(window.OneDrive&&r.orig)try{OneDrive.bewaarOrigineel(r.orig,{survey:S,foto:p});}catch(e){}window.Activiteit&&Activiteit.log('foto',{schouw:S.id});
     if(na)await na(p);await opnieuw();edit(p.id);}).catch(()=>msg('Foto maken lukte niet'));
   /* kast en plattegrond: maken of kiezen zoals bij de uitvoering (foto bij binnen, plus de afbeelding) */
   const bijl=k=>gal=>neem('binnen',async p=>{S.bijlagen={...(S.bijlagen||{}),[k]:await Velden.kopie(p.blob)};S.bijlageBron={...(S.bijlageBron||{}),[k]:p.id};if(k==='afw_foto')S.kastGevraagd=true;
@@ -291,6 +291,8 @@ $('make').onclick=async()=>{
       if(k!=='toch')return;}
     S.onvolledig={op:new Date().toISOString(),mist:vo.mist.map(f=>f.l)};
   }else delete S.onvolledig;
+  if(Velden.statusOf(S)!=='klaar'){window.Activiteit&&Activiteit.log('klaar',{schouw:S.id});}
+  window.Activiteit&&Activiteit.log('document',{schouw:S.id});
   if(Velden.statusOf(S)!=='klaar'||!S.klaarOp)S.klaarOp=new Date().toISOString(); // afgerond op (voor het opruimscherm)
   S.status='klaar';S.docVersie=Date.now(); // document.html zet deze versie als PDF in OneDrive (als gekoppeld)
   await Store.surveys.put(S);
