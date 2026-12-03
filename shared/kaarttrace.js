@@ -77,15 +77,15 @@
   function svgTek(P){const {lw,dash,kr}=maat(P.w,P.h);let o='';
     const pts=l=>l.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
     (P.lijnen||[]).forEach(l=>{if(l.length<2)return;
-      o+=`<polyline points="${pts(l)}" fill="none" stroke="${WIT}" stroke-width="${lw*1.9}" stroke-dasharray="${dash.join(' ')}" stroke-linejoin="round"/>`;
+      o+=`<polyline points="${pts(l)}" fill="none" stroke="#000" stroke-width="${lw*1.9}" stroke-linejoin="round"/>`; // doorgaande zwarte lijn onder de rode streepjes, zoals op de kaart
       o+=`<polyline points="${pts(l)}" fill="none" stroke="${ROOD}" stroke-width="${lw}" stroke-dasharray="${dash.join(' ')}" stroke-linejoin="round"/>`;});
     (P.kruizen||[]).forEach(([x,y])=>{x=+x;y=+y;const d=`M${x-kr} ${y-kr}L${x+kr} ${y+kr}M${x+kr} ${y-kr}L${x-kr} ${y+kr}`;
       o+=`<path d="${d}" stroke="${WIT}" stroke-width="${lw*2.6}" stroke-linecap="round"/><path d="${d}" stroke="${ROOD}" stroke-width="${lw*1.5}" stroke-linecap="round"/>`;});
     return o;}
   async function samenstellen(P){const im=await laadImg(P.orig),cv=document.createElement('canvas');cv.width=P.w;cv.height=P.h;const g=cv.getContext('2d');
     g.drawImage(im,0,0,P.w,P.h);const {lw,dash,kr}=maat(P.w,P.h);g.lineJoin='round';
-    const lijn=(l,kleur,w)=>{g.beginPath();l.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle=kleur;g.lineWidth=w;g.setLineDash(dash);g.lineCap='butt';g.stroke();};
-    (P.lijnen||[]).forEach(l=>{if(l.length>1){lijn(l,WIT,lw*1.9);lijn(l,ROOD,lw);}});
+    const lijn=(l,kleur,w,heel)=>{g.beginPath();l.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle=kleur;g.lineWidth=w;g.setLineDash(heel?[]:dash);g.lineCap='butt';g.stroke();};
+    (P.lijnen||[]).forEach(l=>{if(l.length>1){lijn(l,'#000',lw*1.9,true);lijn(l,ROOD,lw);}});
     g.setLineDash([]);g.lineCap='round';
     (P.kruizen||[]).forEach(([x,y])=>{[[WIT,lw*2.6],[ROOD,lw*1.5]].forEach(([c,w])=>{g.beginPath();g.moveTo(x-kr,y-kr);g.lineTo(x+kr,y+kr);g.moveTo(x+kr,y-kr);g.lineTo(x-kr,y+kr);g.strokeStyle=c;g.lineWidth=w;g.stroke();});});
     return new Promise(r=>cv.toBlob(r,'image/jpeg',.88));}
