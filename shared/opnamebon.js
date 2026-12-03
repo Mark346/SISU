@@ -21,7 +21,9 @@
   function totalen(s){const t={prive:{},gemeente:{}};for(const x of (s&&s.opname)||[])if(t[x.grond]&&SOORT[x.soort])t[x.grond][x.soort]=(t[x.grond][x.soort]||0)+(+x.m||0);
     for(const g in t)for(const k in t[g]){t[g][k]=r1(t[g][k]);if(!(t[g][k]>0))delete t[g][k];}return t;}
   const som=o=>r1(Object.values(o).reduce((a,b)=>a+b,0));
-  function zetTotaal(s,grond,soort,m){s.opname=(s.opname||[]).filter(x=>!(x.grond===grond&&x.soort===soort));m=r1(m);if(m>0)s.opname.push({grond,soort,m,t:Date.now()});}
+  /* nieuw totaal zetten: één regel met het verschil (bron 'pc'); niets wissen */
+  function zetTotaal(s,grond,soort,m){const nu=Math.max(0,r1(((s.opname)||[]).filter(x=>x.grond===grond&&x.soort===soort).reduce((a,x)=>a+(+x.m||0),0))),d=r1(r1(m)-nu);
+    if(d)s.opname=(s.opname||[]).concat([{grond,soort,m:d,t:Date.now(),bron:'pc'}]);}
   /* korte samenvatting voor het vak op het schouwscherm */
   function samenvatting(s){if(!og(s))return 'Kies de opdrachtgever';const t=totalen(s),n=Object.keys(t.prive).length+Object.keys(t.gemeente).length,m=som(t.prive)+som(t.gemeente);
     return og(s)+' · '+(n?`${n} ${n===1?'regel':'regels'} · ${nl(m)} m`:'nog niets opgenomen');}
@@ -151,15 +153,50 @@ html[data-thema="donker"] .obcv{color:var(--ink)}html[data-thema="donker"] .obcv
 .obt td,.obt th{border:1px solid #000;padding:2px 4px;text-align:center;font-weight:400}
 .obt .gk td{font-weight:700}.obt .gk.pr td{background:#ffff00;color:#c00000}.obt .gk.ge td{background:#92d050}
 .obt th{background:#fff;font-size:11px}.obt td.l{text-align:left;width:92px}
-.obt input{width:100%;box-sizing:border-box;min-height:30px;border:0;background:#fffbe6;text-align:center;font:inherit;font-size:13px;color:#111}
-.obt input:focus{outline:2px solid #FF7A1A}
+.obt td.obcel{position:relative;padding:0;background:#fffbe6}
+.obt input{display:block;width:100%;box-sizing:border-box;height:36px;border:0;background:transparent;text-align:center;font:inherit;font-size:14px;color:#111;padding:0 18px;outline:0}
+.obt td.obcel:hover{background:#fff4c2}
+.obt td.obcel:focus-within{background:#fff;box-shadow:inset 0 0 0 2px #FF7A1A}
+.obt td.obcel.lw{box-shadow:inset 0 0 0 2px #1D4ED8}.obt td.obcel.lw:focus-within{box-shadow:inset 0 0 0 2px #FF7A1A}
+.obt td.obcel.fout,.obt td.obcel.fout:focus-within{background:#FDECEC;box-shadow:inset 0 0 0 2px #C81E1E}
+.obt td.obcel.flits{animation:obfl 1.4s ease-out}
+@keyframes obfl{0%{background:#cfe0ff}100%{background:#fffbe6}}
+@media (prefers-reduced-motion:reduce){.obt td.obcel.flits{animation:none}}
+.obn{position:absolute;top:2px;right:2px;height:16px;min-width:18px;padding:0 4px;box-sizing:border-box;border:0;border-radius:8px;background:#E8EEFC;color:#1D4ED8;font-family:Archivo,Arial,sans-serif;font-weight:800;font-size:11px;line-height:16px;cursor:pointer}
+.obn:hover{background:#1D4ED8;color:#fff}
+.obtip{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);z-index:5;white-space:nowrap;background:#111;color:#fff;font-family:Archivo,Arial,sans-serif;font-size:12px;font-weight:700;padding:4px 8px;border-radius:6px;pointer-events:none}
+.obtip::before{content:"";position:absolute;left:50%;top:-5px;margin-left:-5px;border:5px solid transparent;border-top:0;border-bottom-color:#111}
+.obtip .p{color:#93C5FD}.obtip .g{color:#FDBA74}
+.obtip.f{background:#C81E1E}.obtip.f::before{border-bottom-color:#C81E1E}
 .obt .st td{font-weight:700}.obt .st.pr td{background:#ffff00}.obt .st.ge td{background:#92d050}.obt .tg td{font-weight:800}.obt .tg td:last-child{background:#ffc000}
+.obuitleg{margin:0 0 10px;padding:8px 12px;background:#EEF1F4;border-radius:10px;font-family:Archivo,Arial,sans-serif;font-size:14px;color:#111;line-height:1.5}
+.obuitleg kbd,.oblog kbd{display:inline-block;padding:0 5px;border:1px solid #9aa1ab;border-bottom-width:2px;border-radius:4px;background:#fff;font-family:Archivo,Arial,sans-serif;font-size:12px;line-height:17px;color:#111}
+.oblw{margin:8px 0 0;font-family:Archivo,Arial,sans-serif;font-size:14px;color:#111}.oblw .d{color:#1D4ED8}
+.obund{border:0;background:none;color:#1D4ED8;text-decoration:underline;font:inherit;font-weight:700;cursor:pointer;padding:4px}
 .obkop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}.obkop .pn{margin-left:auto;font-size:13px}
 .obkop button{min-height:36px;padding:0 14px;border-radius:18px;border:1.5px solid #999;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer}
 .obkop button.on{background:#111;border-color:#111;color:#fff}
 .obopm{margin-top:10px}.obopm label{display:block;font-size:13px;margin-bottom:4px}
 .obopm textarea{display:block;width:100%;box-sizing:border-box;min-height:80px;border:1px solid #999;border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;color:#111;background:#fff}
-.obmist{background:#fff3e8;color:#c2410c;font-weight:800;padding:8px;border-radius:6px;margin-bottom:8px}`;
+.obmist{background:#fff3e8;color:#c2410c;font-weight:800;padding:8px;border-radius:6px;margin-bottom:8px}
+/* logboek */
+.oblog{position:absolute;z-index:90;box-sizing:border-box;max-width:calc(100vw - 24px);background:#fff;color:#111;border:1px solid #6B7480;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px;font-family:Archivo,Arial,sans-serif;font-size:13px}
+.oblog .olh{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}.oblog .olh>div{flex:1}
+.oblog .olh b{display:block;font-size:17px;font-weight:800}.oblog .olh small{color:#555}
+.oblx{width:36px;height:36px;border-radius:18px;border:1px solid #c5cad1;background:#fff;color:#111;font-size:20px;line-height:1;cursor:pointer}
+.oblog table{width:100%;border-collapse:collapse}
+.oblog th{text-align:left;font-size:11px;color:#555;font-weight:700;padding:4px 4px;border-bottom:1px solid #d6dae0}
+.oblog td{padding:5px 4px;border-bottom:1px solid #eef0f3;vertical-align:middle}
+.oblog tr.ses td{background:#F5F8FF}
+.oblog .bl{display:inline-block;margin-left:4px;padding:0 6px;border-radius:99px;background:#EEF0F3;color:#555;font-size:11px;font-weight:700;line-height:17px}
+.oblog .bl.pc{background:#E0E7FF;color:#3730A3}
+.oblog .mu{font-weight:800}.oblog .mu.p{color:#1D4ED8}.oblog .mu.g{color:#C2410C}
+.obdel{min-width:34px;height:30px;border-radius:15px;border:1px solid #c5cad1;background:#fff;color:#555;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font:inherit;font-weight:800;font-size:12px}
+.obdel.zeker{background:#C81E1E;border-color:#C81E1E;color:#fff}
+.oblx:focus-visible,.obdel:focus-visible,.obn:focus-visible,.obund:focus-visible{outline:3px solid #1D4ED8;outline-offset:2px}
+.oblog .olv{display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:2px solid #111;font-weight:800;font-size:14px}
+.oblog p{margin:6px 0 0;color:#555;font-size:12px}
+.oblog .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}`;
     document.head.appendChild(st);}
 
   /* ---------- invoerscherm (uitvoering): draaiwiel ----------
@@ -187,7 +224,7 @@ html[data-thema="donker"] .obcv{color:var(--ink)}html[data-thema="donker"] .obcv
     const alles=()=>r1(grondW('gemeente')+grondW('prive'));
     const bewaar=async()=>{await Store.surveys.put(s);};
     /* de afstand op het wiel bewaren (op 0 niets) */
-    async function vastleggen(){if(!v||!soort)return;const x={grond,soort,m:v,t:Date.now()};s.opname=(s.opname||[]).concat([x]);sessie.push(x);v=0;await bewaar();}
+    async function vastleggen(){if(!v||!soort)return;const x={grond,soort,m:v,t:Date.now(),bron:'veld'};s.opname=(s.opname||[]).concat([x]);sessie.push(x);v=0;await bewaar();}
     function sluit(){if(dicht)return;dicht=true;document.removeEventListener('keydown',toets,true);window.removeEventListener('resize',meet);
       d.remove();if(conf)conf.remove();html.classList.remove('oblock');bs.position=oud.pos;bs.top=oud.top;bs.width=oud.w;window.scrollTo(0,sy);if(o.onClose)o.onClose();requestAnimationFrame(()=>window.scrollTo(0,sy));setTimeout(()=>window.scrollTo(0,sy),300);}
     const toets=e=>{if(e.key!=='Escape')return;e.preventDefault();e.stopPropagation();if(conf)sluitConf();else if(og(s))openConf();else sluit();};
@@ -253,22 +290,117 @@ html[data-thema="donker"] .obcv{color:var(--ink)}html[data-thema="donker"] .obcv
       q('#obcJa').focus();}
     if(og(s))kiesStart();teken();window.addEventListener('resize',meet);}
 
-  /* ---------- tabel zoals de bon (afronding): totalen per grond en soort, aan te passen ---------- */
-  function tabel(s){css();const o_=og(s),def=OG[o_],t=totalen(s),pn=window.Velden?Velden.waarde(s,'projectnummer'):'';
+  /* ---------- tabel zoals de bon (afronding): rekenen in het vakje en een logboek per vakje ----------
+     Elke wijziging is een regel in s.opname (bron 'pc'); het draaiwiel maakt regels met bron 'veld'. */
+  const sessiePc=new Set(); // regels die in deze sessie op de pc zijn gemaakt (sleutel)
+  const sleutel=x=>`${x.grond}|${x.soort}|${x.t}|${x.m}`;
+  const regels=(s,g,k)=>((s&&s.opname)||[]).filter(x=>x.grond===g&&x.soort===k).slice().sort((a,b)=>(+a.t||0)-(+b.t||0));
+  const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+  const wanneer=t=>{if(!t)return '–';const d=new Date(+t),n=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    return d.toDateString()===n.toDateString()?'vandaag '+hm:`${d.getDate()} ${MND[d.getMonth()]} ${hm}`;};
+  const mTekst=m=>(m>0?'+':m<0?'−':'')+nl(Math.abs(m));
+  const BRON={veld:'Veld',pc:'Pc'};
+  /* invoer lezen: "20" nieuw totaal, "+5" erbij, "-3"/"−3" eraf, leeg/0 = 0 */
+  function lees(txt,nu){const t=String(txt).replace(/\s+/g,'').replace(/[−–]/g,'-').replace(',','.');
+    if(t==='')return{nieuw:0};
+    const m=t.match(/^([+-]?)(\d+(?:\.\d+)?|\.\d+)$/);if(!m)return{fout:'Typ een getal, of + / − met een getal'};
+    const g=parseFloat(m[2]),n=r1(m[1]==='+'?nu+g:m[1]==='-'?nu-g:g);
+    if(n<0)return{fout:`Kan niet onder 0 (nu ${nl(nu)} m)`};return{nieuw:n};}
+  const PRUL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  function tabel(s){css();const o_=og(s),def=OG[o_],pn=window.Velden?Velden.waarde(s,'projectnummer'):'';
     const kop=`<div class="obkop"><span>Opdrachtgever:</span>${Object.keys(OG).map(k=>`<button data-obog="${k}" aria-pressed="${o_===k}" class="${o_===k?'on':''}">${k}</button>`).join('')}<span class="pn">Projectnummer: <b>${esc(pn||'–')}</b></span></div>`;
     if(!def)return kop+'<p class="obmist">Kies de opdrachtgever (BAM of Circet). Dat is verplicht: daarmee wordt de juiste opnamebon gemaakt.</p>';
-    const tot={};def.kol.forEach(k=>tot[k]=r1((t.prive[k]||0)+(t.gemeente[k]||0)));
+    const kbd=t=>`<kbd>${t}</kbd>`;
     const blok=(g,l,cls)=>`<tr class="gk ${cls}"><td colspan="${def.kol.length+2}">${l}</td></tr>
       <tr><th class="l">Omschrijving</th>${def.kol.map(k=>`<th>${esc(SOORT[k])}</th>`).join('')}<th>Totaal</th></tr>
-      <tr><td class="l">mtr</td>${def.kol.map(k=>`<td><input data-obv="${g}|${k}" inputmode="decimal" value="${t[g][k]?nl(t[g][k]):''}" aria-label="${esc(l)}, ${esc(SOORT[k])}, meters"></td>`).join('')}<td><b>${nl(som(t[g]))}</b></td></tr>
-      <tr class="st ${cls}"><td class="l">Subtotaal</td>${def.kol.map(k=>`<td>${nl(t[g][k]||0)}</td>`).join('')}<td>${nl(som(t[g]))}</td></tr>`;
-    return kop+`<div class="obt"><table>${GROND.slice().reverse().map(([g,l])=>blok(g,l,g==='prive'?'pr':'ge')).join('')}
-      <tr class="tg"><td class="l">Totaal generaal</td>${def.kol.map(k=>`<td>${nl(tot[k])}</td>`).join('')}<td>${nl(Object.values(tot).reduce((a,b)=>a+b,0))}</td></tr></table></div>
+      <tr><td class="l">mtr</td>${def.kol.map(k=>`<td class="obcel" data-cel="${g}|${k}"><input data-obv="${g}|${k}" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="${esc(l)}, ${esc(SOORT[k])}, meters"><button class="obn" data-log="${g}|${k}" tabindex="-1" hidden></button><span class="obtip" role="status" hidden></span></td>`).join('')}<td data-gs="${g}"></td></tr>
+      <tr class="st ${cls}"><td class="l">Subtotaal</td>${def.kol.map(k=>`<td data-sub="${g}|${k}"></td>`).join('')}<td data-gsub="${g}"></td></tr>`;
+    return kop+`<p class="obuitleg">Typ een <b>nieuw totaal</b> (20) of <b>+5</b> / <b>−3</b>. ${kbd('Enter')} of ${kbd('Tab')} bewaart, ${kbd('Esc')} herstelt. Het blauwe getal opent de mutaties (${kbd('Alt')} ${kbd('↓')}).</p>
+      <div class="obt"><table>${GROND.slice().reverse().map(([g,l])=>blok(g,l,g==='prive'?'pr':'ge')).join('')}
+      <tr class="tg"><td class="l">Totaal generaal</td>${def.kol.map(k=>`<td data-tg="${k}"></td>`).join('')}<td data-tgt="1"></td></tr></table></div>
+      <p class="oblw" data-oblw="1"></p>
       ${def.opm?`<div class="obopm"><label for="obOpmA">Opmerkingen (één per regel, max. 10)</label><textarea id="obOpmA" data-obopm="1">${esc(s.opnameOpm||'')}</textarea></div>`:''}`;}
   function bind(el,s,klaar){
-    el.querySelectorAll('[data-obog]').forEach(b=>b.onclick=async()=>{s.opdrachtgever=b.dataset.obog;const kol=OG[s.opdrachtgever].kol;s.opname=(s.opname||[]).filter(x=>kol.includes(x.soort));await Store.surveys.put(s);klaar();});
-    el.querySelectorAll('[data-obv]').forEach(i=>i.onchange=async()=>{const [g,k]=i.dataset.obv.split('|'),v=parseFloat(String(i.value).replace(',','.'));zetTotaal(s,g,k,isFinite(v)?v:0);await Store.surveys.put(s);klaar();});
-    el.querySelectorAll('[data-obopm]').forEach(t=>t.onchange=async()=>{s.opnameOpm=t.value;await Store.surveys.put(s);});}
+    el.querySelectorAll('[data-obog]').forEach(b=>b.addEventListener('click',async()=>{s.opdrachtgever=b.dataset.obog;const kol=OG[s.opdrachtgever].kol;s.opname=(s.opname||[]).filter(x=>kol.includes(x.soort));await Store.surveys.put(s);klaar();}));
+    el.querySelectorAll('[data-obopm]').forEach(t=>t.addEventListener('change',async()=>{s.opnameOpm=t.value;await Store.surveys.put(s);}));
+    const def=OG[og(s)];if(!def||!el.querySelector('[data-obv]'))return;
+    const q=sel=>el.querySelector(sel),nu=(g,k)=>Math.max(0,somRuw(s,g,k));
+    let log=null; // open logboek {g,k,d}
+    /* de hele tabel bijwerken zonder de afronding opnieuw op te bouwen (dan blijft Tab werken) */
+    function bijwerken(behalve){const t=totalen(s);let tg=0;
+      for(const [g] of GROND){const L=laatsteOp(s,g);let gs=0;
+        for(const k of def.kol){const v=t[g][k]||0;gs+=v;const i=q(`[data-obv="${g}|${k}"]`),c=q(`[data-cel="${g}|${k}"]`),n=q(`[data-log="${g}|${k}"]`),aantal=regels(s,g,k).length;
+          if(i){const nv=v?nl(v):'';if(i.value!==nv&&!(i===document.activeElement&&i.value!==i.dataset.oud))i.value=nv;i.dataset.oud=nv;} // focus en selectie in het volgende vakje blijven staan
+          if(c)c.classList.toggle('lw',!!(L&&L.soort===k));
+          if(n){n.hidden=!aantal;n.textContent=aantal;n.setAttribute('aria-label',`${aantal} ${aantal===1?'mutatie':'mutaties'} ${SOORT[k]}, ${g==='prive'?'privé':'gemeente'} grond`);}
+          const sb=q(`[data-sub="${g}|${k}"]`);if(sb)sb.textContent=nl(v);}
+        gs=r1(gs);tg+=gs;const a=q(`[data-gs="${g}"]`),b=q(`[data-gsub="${g}"]`);if(a)a.innerHTML=`<b>${nl(gs)}</b>`;if(b)b.textContent=nl(gs);}
+      def.kol.forEach(k=>{const c=q(`[data-tg="${k}"]`);if(c)c.textContent=nl(r1((t.prive[k]||0)+(t.gemeente[k]||0)));});
+      const tt=q('[data-tgt]');if(tt)tt.textContent=nl(r1(tg));
+      /* laatste wijziging */
+      const lw=q('[data-oblw]'),x=((s.opname)||[]).reduce((a,y)=>!a||(+y.t||0)>=(+a.t||0)?y:a,null);
+      if(lw){if(!x)lw.innerHTML='<span class="d">●</span> Nog niets opgenomen.';
+        else{const R=regels(s,x.grond,x.soort),i=R.indexOf(x),voor=r1(R.slice(0,i).reduce((a,y)=>a+(+y.m||0),0)),na=r1(voor+(+x.m||0));
+          lw.innerHTML=`<span class="d">●</span> Laatste wijziging: <b>${esc(SOORT[x.soort]||x.soort)}</b> · ${x.grond==='prive'?'privé':'gemeente'} ${nl(Math.max(0,voor))} → ${nl(Math.max(0,na))} m${x.bron?' · '+esc(x.bron):''} · ${esc(wanneer(x.t))}${x.bron==='pc'&&sessiePc.has(sleutel(x))?' <button class="obund" data-obund="1">Ongedaan</button>':''}`;
+          const u=lw.querySelector('[data-obund]');if(u)u.addEventListener('click',async()=>{verwijder(x);await Store.surveys.put(s);bijwerken();if(log)tekenLog();});}}
+      if(log)tekenLog();}
+    function verwijder(x){s.opname=(s.opname||[]).filter(y=>y!==x);sessiePc.delete(sleutel(x));}
+    const tip=(i,html,soort)=>{const sp=i.parentNode.querySelector('.obtip');if(!sp)return;clearTimeout(sp._t);if(!html){sp.hidden=true;sp.className='obtip';return;}sp.innerHTML=html;sp.className='obtip'+(soort?' '+soort:'');sp.hidden=false;};
+    const fout=(i,m)=>{i.parentNode.classList.toggle('fout',!!m);if(m)tip(i,esc(m),'f');else tip(i,'');};
+    function voorbeeld(i){const [g,k]=i.dataset.obv.split('|'),h=nu(g,k),r=lees(i.value,h);
+      if(i.value===i.dataset.oud){fout(i,'');return;}
+      if(r.fout){i.parentNode.classList.add('fout');tip(i,esc(r.fout),'f');return;}
+      i.parentNode.classList.remove('fout');const d=r1(r.nieuw-h);
+      tip(i,`${nl(h)} → ${nl(r.nieuw)} m <span class="${d>0?'p':d<0?'g':''}">(${d?mTekst(d):'gelijk'})</span>`);}
+    async function bewaarCel(i,{wegklik}={}){if(i._bezig)return;const [g,k]=i.dataset.obv.split('|'),h=nu(g,k);
+      if(i.value===i.dataset.oud){fout(i,'');return;}
+      const r=lees(i.value,h);
+      if(r.fout){if(wegklik){i.value=i.dataset.oud;fout(i,'');}else fout(i,r.fout);return;}
+      const d=r1(r.nieuw-h);fout(i,'');
+      if(!d){i.value=r.nieuw?nl(r.nieuw):'';i.dataset.oud=i.value;tip(i,'');return;}
+      i._bezig=true;const x={grond:g,soort:k,m:d,t:Date.now(),bron:'pc'};s.opname=(s.opname||[]).concat([x]);sessiePc.add(sleutel(x));
+      await Store.surveys.put(s);i._bezig=false;
+      i.value=r.nieuw?nl(r.nieuw):'';i.dataset.oud=i.value;bijwerken();
+      const c=i.parentNode;c.classList.remove('flits');void c.offsetWidth;c.classList.add('flits');
+      tip(i,`${nl(h)} → ${nl(r.nieuw)} m <span class="${d>0?'p':'g'}">(${mTekst(d)})</span>`);const sp=c.querySelector('.obtip');sp._t=setTimeout(()=>tip(i,''),1800);}
+    el.querySelectorAll('[data-obv]').forEach(i=>{
+      let net=false; // net gefocust: de klik mag de selectie niet opheffen (typen vervangt het getal)
+      i.addEventListener('focus',()=>{i.select();net=true;setTimeout(()=>{net=false;},400);});
+      i.addEventListener('mouseup',e=>{if(net||i.value===i.dataset.oud){e.preventDefault();net=false;i.select();}}); // klik in een ongewijzigd vakje: alles geselecteerd
+      i.addEventListener('input',()=>voorbeeld(i));
+      i.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){e.preventDefault();bewaarCel(i).then(()=>{if(document.activeElement===i)i.select();});}
+        else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();i.value=i.dataset.oud||'';fout(i,'');i.select();}
+        else if(e.key==='ArrowDown'&&e.altKey){e.preventDefault();openLog(i.dataset.obv);}});
+      i.addEventListener('change',()=>bewaarCel(i,{wegklik:document.activeElement!==i}));
+      i.addEventListener('blur',()=>bewaarCel(i,{wegklik:true}));});
+    el.querySelectorAll('[data-log]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();openLog(b.dataset.log);}));
+    /* ---- logboek per vakje ---- */
+    function sluitLog(terug){if(!log)return;const k=log.key;log.d.remove();document.removeEventListener('mousedown',buiten,true);document.removeEventListener('keydown',esc_,true);window.removeEventListener('resize',sluitLog_);log=null;
+      if(terug){const i=q(`[data-obv="${k}"]`);if(i)i.focus();}}
+    const sluitLog_=()=>sluitLog(false);
+    const buiten=e=>{if(log&&!log.d.contains(e.target)&&!e.target.closest(`[data-cel="${log.key}"]`))sluitLog(false);};
+    const esc_=e=>{if(e.key==='Escape'&&log&&log.d.contains(document.activeElement)){e.preventDefault();e.stopPropagation();sluitLog(true);}};
+    function openLog(key){if(log&&log.key===key){sluitLog(true);return;}sluitLog(false);
+      const d=document.createElement('div');d.className='oblog';d.setAttribute('role','dialog');d.setAttribute('aria-labelledby','oblogT');document.body.appendChild(d);
+      log={key,d};tekenLog();plaats();d.querySelector('.oblx').focus();
+      document.addEventListener('mousedown',buiten,true);document.addEventListener('keydown',esc_,true);window.addEventListener('resize',sluitLog_);}
+    function plaats(){if(!log)return;const c=q(`[data-cel="${log.key}"]`);if(!c)return;const r=c.getBoundingClientRect(),d=log.d,w=Math.min(340,window.innerWidth-24);d.style.width=w+'px';
+      const h=d.offsetHeight,onder=window.innerHeight-r.bottom>=h+8||r.top<h+8;
+      const top=(onder?r.bottom+6:r.top-h-6)+window.scrollY,links=Math.max(12,Math.min(r.left,window.innerWidth-w-12))+window.scrollX;
+      d.style.top=top+'px';d.style.left=links+'px';}
+    function tekenLog(){if(!log)return;const [g,k]=log.key.split('|'),R=regels(s,g,k);let st=0;
+      const rijen=R.map(x=>{st=r1(st+(+x.m||0));const m=+x.m||0,w=wanneer(x.t);
+        return `<tr class="${sessiePc.has(sleutel(x))?'ses':''}"><td>${esc(w)}${x.bron&&BRON[x.bron]?` <span class="bl ${x.bron==='pc'?'pc':''}">${BRON[x.bron]}</span>`:''}</td><td class="mu ${m>0?'p':m<0?'g':''}">${esc(mTekst(m))}</td><td>${nl(Math.max(0,st))}</td>
+          <td><button class="obdel" data-i="${R.indexOf(x)}" aria-label="Mutatie ${esc(mTekst(m))} van ${esc(w)} verwijderen">${PRUL}</button></td></tr>`;}).join('');
+      log.d.innerHTML=`<div class="olh"><div><b id="oblogT">${esc(SOORT[k])}</b><small>${g==='prive'?'Privé':'Gemeente'} grond · ${R.length} ${R.length===1?'mutatie':'mutaties'}</small></div><button class="oblx" aria-label="Mutaties sluiten">×</button></div>
+        <table><thead><tr><th>Wanneer</th><th>Mutatie</th><th>Stand</th><th><span class="sr">Verwijderen</span></th></tr></thead><tbody>${rijen||'<tr><td colspan="4">Geen mutaties.</td></tr>'}</tbody></table>
+        <div class="olv"><span>Totaal</span><b>${nl(nu(g,k))} m</b></div><p>Een mutatie verwijderen past het totaal meteen aan.</p>`;
+      log.d.querySelector('.oblx').addEventListener('click',()=>sluitLog(true));
+      log.d.querySelectorAll('.obdel').forEach(b=>b.addEventListener('click',async()=>{
+        if(!b.classList.contains('zeker')){b.classList.add('zeker');b.textContent='Zeker?';return;}
+        verwijder(R[+b.dataset.i]);await Store.surveys.put(s);bijwerken();tekenLog();plaats();log.d.querySelector('.oblx').focus();}));}
+    bijwerken();}
 
   window.Opnamebon={OG,SOORT,totalen,zetTotaal,samenvatting,og,open,tabel,bind,xlsx,fileName,MIME};
 })();
